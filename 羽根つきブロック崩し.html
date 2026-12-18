@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>羽根つきブロック崩し</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+  button { min-height: 2.75rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #24365f 0%, #141f3d 45%, #0a1124 100%);
+    color: #fff6e3;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* デスクトップでのみ出す両脇の飾り文字 */
+  .side-word {
+    display: none;
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    font-family: "Kaisei Decol", serif;
+    font-size: clamp(28px, 4vw, 44px);
+    letter-spacing: .35em;
+    color: rgba(232, 184, 96, .5);
+    pointer-events: none;
+  }
+  .side-word.left  { left: max(24px, calc(50vw - 430px)); }
+  .side-word.right { right: max(24px, calc(50vw - 430px)); }
+  @media (min-width: 900px) { .side-word { display: block; } }
+
+  /* ---- ゲーム画面（縦 5:8） ---- */
+  #stage {
+    position: relative;
+    width: min(100vw, calc((100dvh - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) * 0.625), 540px);
+    aspect-ratio: 5 / 8;
+    border-radius: clamp(0px, 2.5vw, 18px);
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 0 2px rgba(232,184,96,.45), 0 0 0 6px rgba(120,30,28,.55);
+    touch-action: none;
+    background: #101c38;
+  }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---- HUD ---- */
+  #hud {
+    position: absolute; inset: 0 0 auto 0;
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 10px 12px 0;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .hud-box {
+    background: rgba(10, 17, 36, .72);
+    border: 1.5px solid rgba(232,184,96,.65);
+    border-radius: 12px;
+    padding: 4px 12px 6px;
+    backdrop-filter: blur(3px);
+  }
+  .hud-label { font-size: 10px; font-weight: 700; letter-spacing: .18em; color: #e8b860; line-height: 1.2; }
+  #score-num { font-size: 24px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #score-num small { font-size: 13px; font-weight: 700; margin-left: 2px; }
+  #score-num.pop { animation: pop .28s ease; }
+  @keyframes pop { 40% { transform: scale(1.18); color: #ffd97a; } }
+
+  #timer-box { margin-left: auto; text-align: center; min-width: 86px; }
+  #time-num { font-size: 24px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #time-num small { font-size: 12px; font-weight: 700; }
+  #timer-box.danger { border-color: #ff6b5e; }
+  #timer-box.danger #time-num { color: #ff8a7a; animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .45; } }
+
+  #mute-btn {
+    pointer-events: auto;
+    width: 44px; height: 44px; min-height: 44px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(232,184,96,.65);
+    background: rgba(10,17,36,.72);
+    color: #fff6e3; font-size: 19px; cursor: pointer;
+    display: grid; place-items: center; padding: 0;
+  }
+  #time-bar-wrap { position: absolute; top: 0; left: 0; right: 0; height: 5px; background: rgba(255,255,255,.14); z-index: 6; }
+  #time-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #d63a2f, #e8b860); transform-origin: left; }
+  #time-bar.danger { background: #ff5040; }
+
+  /* ---- オーバーレイ（開始・結果） ---- */
+  .overlay {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    padding: 72px 16px 14px;
+    background: rgba(8, 13, 28, .45);
+  }
+  .overlay[hidden] { display: none; }
+  .panel {
+    width: 100%; max-width: 340px; max-height: 100%; overflow-y: auto;
+    background: linear-gradient(170deg, #fdf6e0, #f7e8c4);
+    color: #4a2c14;
+    border: 2px solid #c8372d;
+    outline: 2px solid rgba(232,184,96,.9); outline-offset: 3px;
+    border-radius: 16px;
+    padding: 16px 20px 14px;
+    text-align: center;
+    box-shadow: 0 18px 44px rgba(0,0,0,.5);
+  }
+  .panel .kicker { font-size: 11px; font-weight: 900; letter-spacing: .3em; color: #c8372d; margin: 0 0 4px; }
+  .panel h1, .panel h2 {
+    font-family: "Kaisei Decol", serif;
+    margin: 0 0 10px; line-height: 1.25; color: #7c1d16;
+  }
+  .panel h1 { font-size: 27px; }
+  .panel h2 { font-size: 26px; }
+  .panel p { margin: 0 0 10px; font-size: 14px; font-weight: 700; line-height: 1.65; }
+  .rules { text-align: left; margin: 0 auto 12px; padding: 0; list-style: none; font-size: 13.5px; font-weight: 700; line-height: 1.55; }
+  .rules li { padding: 4px 0 4px 26px; position: relative; border-bottom: 1px dashed rgba(160,90,40,.35); }
+  .rules li:last-child { border-bottom: none; }
+  .rules li::before { content: "❀"; position: absolute; left: 2px; color: #c8372d; }
+  .rules b { color: #c8372d; }
+
+  .legend { display: flex; justify-content: center; gap: 6px; margin: 0 0 14px; flex-wrap: wrap; }
+  .legend span {
+    font-size: 12.5px; font-weight: 900; padding: 4px 9px; border-radius: 999px; color: #fff;
+  }
+  .legend .v500  { background: #e9d9ae; color: #8a4b1f; }
+  .legend .v1000 { background: #1f7a6d; }
+  .legend .v1500 { background: #6a4c93; }
+  .legend .v2000 { background: #c8372d; }
+
+  .big-btn {
+    display: block; width: 100%;
+    font-family: inherit; font-size: 19px; font-weight: 900; letter-spacing: .08em;
+    color: #fff6e3; background: linear-gradient(180deg, #d63a2f, #a9231b);
+    border: none; border-radius: 999px; padding: 13px 20px; cursor: pointer;
+    box-shadow: 0 5px 0 #6e130d, 0 10px 20px rgba(140,30,20,.35);
+  }
+  .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #6e130d; }
+  .big-btn:focus-visible, #mute-btn:focus-visible, summary:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+
+  details.proto { margin-top: 14px; text-align: left; font-size: 12px; }
+  details.proto summary { cursor: pointer; font-weight: 900; color: #8a4b1f; padding: 8px 2px; min-height: 36px; }
+  details.proto pre {
+    margin: 4px 0 0; padding: 10px; border-radius: 10px;
+    background: #241a10; color: #f3e2b8; font-size: 11px; line-height: 1.55;
+    overflow-x: auto; white-space: pre;
+  }
+  details.proto p { font-size: 12px; margin: 6px 0 0; }
+
+  .result-score { font-size: 15px; font-weight: 900; color: #8a4b1f; margin: 0; }
+  .result-total {
+    font-size: 46px; font-weight: 900; line-height: 1.15; color: #c8372d;
+    font-variant-numeric: tabular-nums; margin: 0 0 4px;
+  }
+  .result-total small { font-size: 20px; }
+  .result-rank { font-family: "Kaisei Decol", serif; font-size: 17px; color: #7c1d16; margin: 0 0 12px; }
+  .breakdown { width: 100%; border-collapse: collapse; font-size: 13.5px; font-weight: 700; margin: 0 0 14px; }
+  .breakdown td { padding: 5px 4px; border-bottom: 1px dashed rgba(160,90,40,.35); text-align: left; }
+  .breakdown td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .breakdown .dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+  #sent-note { font-size: 12px; color: #1f7a6d; margin: 10px 0 0; }
+  #sent-note[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #score-num.pop, #timer-box.danger #time-num { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="side-word left" aria-hidden="true">迎春</div>
+<div class="side-word right" aria-hidden="true">羽根つき</div>
+
+<main id="stage" aria-label="羽根つきブロック崩し">
+  <canvas id="game" width="400" height="640"></canvas>
+
+  <div id="time-bar-wrap"><div id="time-bar"></div></div>
+  <div id="hud">
+    <div class="hud-box">
+      <div class="hud-label">お年玉</div>
+      <div id="score-num">0<small>円</small></div>
+    </div>
+    <div class="hud-box" id="timer-box">
+      <div class="hud-label">残り時間</div>
+      <div id="time-num">30<small>秒</small></div>
+    </div>
+    <button id="mute-btn" type="button" aria-label="音を消す">🔊</button>
+  </div>
+
+  <!-- 開始画面 -->
+  <section class="overlay" id="start-overlay">
+    <div class="panel">
+      <p class="kicker">30秒スコアアタック</p>
+      <h1>羽根つき<br />ブロック崩し</h1>
+      <ul class="rules">
+        <li>指（マウス）で<b>羽子板</b>を動かして羽根を打ち返そう</li>
+        <li>羽子板の<b>右側</b>に当てると右へ、<b>左側</b>なら左へ飛ぶ。真ん中は高くまっすぐ！</li>
+        <li>羽根は<b>重力</b>で落ちてくる。落とすと打ち直しで時間のロス</li>
+        <li>奥の列ほど高額。全部消すと<b>ボーナス10,000円</b>でその場で終了！</li>
+      </ul>
+      <div class="legend" aria-label="ブロックの金額（手前から奥へ）">
+        <span class="v500">500円</span><span class="v1000">1000円</span><span class="v1500">1500円</span><span class="v2000">2000円</span>
+      </div>
+      <button class="big-btn" id="start-btn" type="button">はじめる</button>
+      <details class="proto">
+        <summary>親HTMLへのスコア送信について</summary>
+        <p>終了時に親ウィンドウへ <code>postMessage</code> で結果を送ります。iframe で埋め込む場合は親側でこう受け取れます。</p>
+        <pre>window.addEventListener('message', e =&gt; {
+  const d = e.data;
+  if (d?.type === 'minigame:result' &amp;&amp;
+      d.game === 'hanetsuki-block-breaker') {
+    score = d.score; // お年玉の合計（円）
+  }
+});</pre>
+        <p>同じHTML内に直接組み込む場合は <code>window</code> の <code>hanetsuki:result</code> イベント（<code>detail.score</code>）でも受け取れます。</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section class="overlay" id="result-overlay" hidden>
+    <div class="panel">
+      <p class="kicker" id="result-kicker">タイムアップ</p>
+      <h2>お年玉ゲット！</h2>
+      <p class="result-score">合計</p>
+      <p class="result-total"><span id="result-total-num">0</span><small>円</small></p>
+      <p class="result-rank" id="result-rank"></p>
+      <table class="breakdown" id="breakdown"></table>
+      <button class="big-btn" id="retry-btn" type="button">もう一度あそぶ</button>
+      <p id="sent-note" hidden>スコアを親画面へ送信しました</p>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+/*
+ * 羽根つきブロック崩し（30秒）
+ * 親HTML連携:
+ *   終了時に window.parent へ postMessage で
+ *   { type:'minigame:result', game:'hanetsuki-block-breaker', score, detail } を送信。
+ *   親から { type:'minigame:request-score' } を受けたら現在のスコアを同形式で返信。
+ *   同一HTML内組み込み用に window へ CustomEvent 'hanetsuki:result' (detail.score) も発火。
+ */
+(function () {
+  var W = 400, H = 640;
+  var GAME_ID = 'hanetsuki-block-breaker';
+  var TIME_LIMIT = 30;
+  var CLEAR_BONUS = 10000;    // 全消しボーナス（獲得して終了）
+  var GRAVITY = 760;          // px/s^2 羽根にかかる重力
+  var CEILING = 72;           // HUDの下端
+  var PADDLE_Y = 566;
+  var PADDLE_W = 106, PADDLE_H = 16;
+  var BALL_R = 12;
+  var ROW_VALUES = [2000, 1500, 1000, 500]; // 奥(上)から手前(下)へ
+  var COLS = 6;
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var stage = document.getElementById('stage');
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var scoreNum = document.getElementById('score-num');
+  var timeNum = document.getElementById('time-num');
+  var timerBox = document.getElementById('timer-box');
+  var timeBar = document.getElementById('time-bar');
+  var startOverlay = document.getElementById('start-overlay');
+  var resultOverlay = document.getElementById('result-overlay');
+
+  function fitCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  fitCanvas();
+  window.addEventListener('resize', fitCanvas);
+
+  /* ---------- 状態 ---------- */
+  var state = 'ready'; // ready | playing | clearing | finished
+  var score = 0, timeLeft = TIME_LIMIT, misses = 0;
+  var clearBonus = 0, finishReason = 'time'; // 'time' | 'clear'
+  var counts = { 500: 0, 1000: 0, 1500: 0, 2000: 0 };
+  var blocks = [];
+  var particles = [], floaters = [], trail = [], confetti = [];
+  var banner = null; // {text, t, color}
+  var serveTimer = 0, clearTimer = 0, paddleSquash = 0, shake = 0;
+  var lastWholeSec = TIME_LIMIT;
+  var resultSent = false;
+  var elapsed = 0; // アニメーション用時計
+
+  var paddle = { x: W / 2, targetX: W / 2, vel: 0 };
+  var ball = { x: W / 2, y: PADDLE_Y - BALL_R - 4, vx: 0, vy: 0, serving: true };
+  var keys = {};
+
+  var BLOCK_STYLE = {
+    500:  { bg: '#f3e3ba', edge: '#d9b96a', text: '#8a4b1f', knot: '#c8372d' },
+    1000: { bg: '#1f7a6d', edge: '#14594f', text: '#eafff8', knot: '#f3e3ba' },
+    1500: { bg: '#6a4c93', edge: '#4c3468', text: '#f4ecff', knot: '#e8b860' },
+    2000: { bg: '#c8372d', edge: '#8f211a', text: '#fff3d6', knot: '#e8b860' }
+  };
+
+  function makeBlocks() {
+    blocks = [];
+    var margin = 14, gap = 6;
+    var bw = (W - margin * 2 - gap * (COLS - 1)) / COLS;
+    var bh = 34, rowGap = 28, top = 84; // 列の隙間は羽根が通れる広さに
+    for (var r = 0; r < ROW_VALUES.length; r++) {
+      for (var c = 0; c < COLS; c++) {
+        blocks.push({
+          x: margin + c * (bw + gap),
+          y: top + r * (bh + rowGap),
+          w: bw, h: bh,
+          value: ROW_VALUES[r],
+          bornAt: elapsed + (ROW_VALUES.length - r) * 0.07 + c * 0.035
+        });
+      }
+    }
+  }
+  makeBlocks();
+
+  /* ---------- 音（WebAudio合成） ---------- */
+  var audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(freq, dur, type, vol, slideTo, delay) {
+    if (muted || !audioCtx) return;
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    gain.gain.setValueAtTime(vol || 0.15, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+  function sfxPaddle() { tone(210, 0.09, 'triangle', 0.28, 95); tone(880, 0.04, 'sine', 0.05); }
+  function sfxBlock(value) {
+    var base = { 500: 587, 1000: 740, 1500: 880, 2000: 1175 }[value] || 660;
+    tone(base, 0.14, 'triangle', 0.22);
+    tone(base * 1.5, 0.18, 'sine', 0.14, null, 0.03);
+    if (value === 2000) tone(1568, 0.25, 'sine', 0.12, null, 0.07);
+  }
+  function sfxMiss() { tone(392, 0.28, 'sine', 0.16, 196); }
+  function sfxBeep() { tone(1046, 0.09, 'square', 0.06); }
+  function sfxFinish() {
+    [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.32, 'triangle', 0.2, null, i * 0.12); });
+  }
+  document.getElementById('mute-btn').addEventListener('click', function (e) {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    e.currentTarget.setAttribute('aria-label', muted ? '音を出す' : '音を消す');
+  });
+
+  /* ---------- 入力 ---------- */
+  function pointerToLogicalX(clientX) {
+    var rect = stage.getBoundingClientRect();
+    return (clientX - rect.left) / rect.width * W;
+  }
+  var dragging = false;
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button, .overlay')) return;
+    dragging = true;
+    paddle.targetX = pointerToLogicalX(e.clientX);
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (dragging || e.pointerType === 'mouse') {
+      paddle.targetX = pointerToLogicalX(e.clientX);
+    }
+  });
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    stage.addEventListener(ev, function () { dragging = false; });
+  });
+  stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  window.addEventListener('keydown', function (e) {
+    if (['ArrowLeft', 'ArrowRight', ' '].indexOf(e.key) >= 0) e.preventDefault();
+    keys[e.key] = true;
+    if ((e.key === ' ' || e.key === 'Enter') && state !== 'playing' && state !== 'clearing') startGame();
+  });
+  window.addEventListener('keyup', function (e) { keys[e.key] = false; });
+
+  /* ---------- ゲーム進行 ---------- */
+  function resetGame() {
+    score = 0; timeLeft = TIME_LIMIT; misses = 0;
+    clearBonus = 0; finishReason = 'time';
+    counts = { 500: 0, 1000: 0, 1500: 0, 2000: 0 };
+    particles = []; floaters = []; trail = []; confetti = [];
+    banner = null; clearTimer = 0; shake = 0; resultSent = false;
+    lastWholeSec = TIME_LIMIT;
+    paddle.x = W / 2; paddle.targetX = W / 2; paddle.vel = 0;
+    ball.serving = true; serveTimer = 0.55;
+    ball.x = paddle.x; ball.y = PADDLE_Y - BALL_R - 4; ball.vx = 0; ball.vy = 0;
+    makeBlocks();
+    updateHud(true);
+  }
+
+  function startGame() {
+    ensureAudio();
+    resetGame();
+    state = 'playing';
+    startOverlay.hidden = true;
+    resultOverlay.hidden = true;
+  }
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('retry-btn').addEventListener('click', startGame);
+
+  function launchBall() {
+    ball.serving = false;
+    ball.vy = -725;
+    ball.vx = (Math.random() * 2 - 1) * 260 + (W / 2 - ball.x) * 0.3;
+    sfxPaddle();
+    paddleSquash = 1;
+  }
+
+  function showBanner(text, color) {
+    banner = { text: text, t: 0, color: color || '#fff3d6' };
+  }
+
+  function breakBlock(b) {
+    score += b.value;
+    counts[b.value]++;
+    sfxBlock(b.value);
+    floaters.push({
+      x: b.x + b.w / 2, y: b.y + b.h / 2,
+      text: '+' + b.value.toLocaleString('ja-JP') + '円',
+      t: 0, big: b.value >= 1500
+    });
+    var style = BLOCK_STYLE[b.value];
+    var n = reducedMotion ? 4 : (b.value === 2000 ? 22 : 13);
+    for (var i = 0; i < n; i++) {
+      particles.push({
+        x: b.x + Math.random() * b.w,
+        y: b.y + Math.random() * b.h,
+        vx: (Math.random() * 2 - 1) * 190,
+        vy: -Math.random() * 210 - 30,
+        size: 3 + Math.random() * 5,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() * 2 - 1) * 9,
+        color: Math.random() < 0.35 ? '#e8b860' : style.bg,
+        t: 0, life: 0.55 + Math.random() * 0.4
+      });
+    }
+    if (b.value === 2000 && !reducedMotion) shake = Math.max(shake, 3.5);
+    scoreNum.classList.remove('pop');
+    void scoreNum.offsetWidth;
+    scoreNum.classList.add('pop');
+    updateHud();
+
+    if (blocks.length === 0 && state === 'playing') {
+      // 全消し：再補充せず、ボーナスを加えて終了する
+      clearBonus = CLEAR_BONUS;
+      score += clearBonus;
+      finishReason = 'clear';
+      state = 'clearing'; // バナーと紙吹雪を見せてから結果画面へ
+      clearTimer = 1.5;
+      showBanner('全消し！+' + CLEAR_BONUS.toLocaleString('ja-JP') + '円', '#ffd97a');
+      sfxFinish();
+      spawnConfetti();
+      updateHud();
+    }
+  }
+
+  function missBall() {
+    misses++;
+    sfxMiss();
+    showBanner('落とした…！', '#ffb3a7');
+    ball.serving = true;
+    serveTimer = 1.0;
+    ball.vx = 0; ball.vy = 0;
+  }
+
+  function spawnConfetti() {
+    if (reducedMotion) return;
+    var colors = ['#c8372d', '#e8b860', '#fff6e3', '#1f7a6d', '#6a4c93'];
+    for (var i = 0; i < 90; i++) {
+      confetti.push({
+        x: Math.random() * W, y: -20 - Math.random() * 240,
+        vx: (Math.random() * 2 - 1) * 45, vy: 90 + Math.random() * 130,
+        size: 4 + Math.random() * 6, rot: Math.random() * Math.PI,
+        vr: (Math.random() * 2 - 1) * 7,
+        color: colors[i % colors.length]
+      });
+    }
+  }
+
+  function finishGame(reason) {
+    if (state === 'finished') return;
+    if (reason) finishReason = reason;
+    state = 'finished';
+    if (finishReason === 'time') {
+      timeLeft = 0;
+      sfxFinish();
+      spawnConfetti();
+    }
+    // 全消し時は残り時間をそのまま表示し、音と紙吹雪は達成時に済ませている
+    updateHud(true);
+    showResult();
+    sendResult();
+  }
+
+  function rankText() {
+    if (clearBonus > 0) return '全消し達成！大盤振る舞い';
+    if (score >= 24000) return '見事な羽根つき！';
+    if (score >= 15000) return 'なかなかの腕前';
+    if (score >= 8000) return '縁起のいい滑り出し';
+    return '来年こそリベンジ！';
+  }
+
+  function showResult() {
+    document.getElementById('result-kicker').textContent =
+      finishReason === 'clear' ? '全消し達成！' : 'タイムアップ';
+    document.getElementById('result-total-num').textContent = score.toLocaleString('ja-JP');
+    document.getElementById('result-rank').textContent = rankText();
+    var rows = [2000, 1500, 1000, 500].map(function (v) {
+      return '<tr><td><span class="dot" style="background:' + BLOCK_STYLE[v].bg + '"></span>' +
+        v.toLocaleString('ja-JP') + '円 × ' + counts[v] + '</td><td>' +
+        (v * counts[v]).toLocaleString('ja-JP') + '円</td></tr>';
+    }).join('');
+    if (clearBonus > 0) {
+      rows += '<tr><td><span class="dot" style="background:#e8b860"></span>全消しボーナス</td><td>' +
+        clearBonus.toLocaleString('ja-JP') + '円</td></tr>';
+    }
+    var totalBlocks = counts[500] + counts[1000] + counts[1500] + counts[2000];
+    rows += '<tr><td>崩したブロック</td><td>' + totalBlocks + '個</td></tr>';
+    if (finishReason === 'clear') {
+      rows += '<tr><td>残り時間</td><td>' + Math.ceil(timeLeft) + '秒</td></tr>';
+    }
+    rows += '<tr><td>落とした回数</td><td>' + misses + '回</td></tr>';
+    document.getElementById('breakdown').innerHTML = rows;
+    document.getElementById('sent-note').hidden = (window.parent === window);
+    resultOverlay.hidden = false;
+  }
+
+  function resultPayload() {
+    return {
+      type: 'minigame:result',
+      game: GAME_ID,
+      score: score,
+      detail: {
+        counts: { '500': counts[500], '1000': counts[1000], '1500': counts[1500], '2000': counts[2000] },
+        clearBonus: clearBonus, cleared: clearBonus > 0, finishReason: finishReason,
+        misses: misses, timeLimit: TIME_LIMIT,
+        remainingTime: Math.max(0, Math.round(timeLeft * 10) / 10),
+        finished: state === 'finished'
+      }
+    };
+  }
+  function sendResult() {
+    if (resultSent) return;
+    resultSent = true;
+    var payload = resultPayload();
+    if (window.parent !== window) window.parent.postMessage(payload, '*');
+    window.dispatchEvent(new CustomEvent('hanetsuki:result', { detail: payload }));
+  }
+  window.addEventListener('message', function (e) {
+    if (e.data && e.data.type === 'minigame:request-score' && window.parent !== window) {
+      window.parent.postMessage(resultPayload(), '*');
+    }
+  });
+  window.HanetsukiBlockBreaker = {
+    getScore: function () { return score; },
+    start: startGame
+  };
+
+  /* ---------- HUD ---------- */
+  function updateHud(force) {
+    scoreNum.innerHTML = score.toLocaleString('ja-JP') + '<small>円</small>';
+    var shown = Math.ceil(timeLeft);
+    timeNum.innerHTML = shown + '<small>秒</small>';
+    var danger = state === 'playing' && timeLeft <= 5.05;
+    timerBox.classList.toggle('danger', danger);
+    timeBar.classList.toggle('danger', danger);
+    timeBar.style.transform = 'scaleX(' + Math.max(0, timeLeft / TIME_LIMIT) + ')';
+  }
+
+  /* ---------- 物理 ---------- */
+  function stepBall(dt) {
+    // 羽子板の移動（最大速度つきで追従）
+    var keyDir = (keys['ArrowRight'] || keys['d'] ? 1 : 0) - (keys['ArrowLeft'] || keys['a'] ? 1 : 0);
+    if (keyDir !== 0) paddle.targetX += keyDir * 560 * dt;
+    paddle.targetX = Math.max(PADDLE_W / 2 + 4, Math.min(W - PADDLE_W / 2 - 4, paddle.targetX));
+    var prevX = paddle.x;
+    var dx = paddle.targetX - paddle.x;
+    var maxStep = 1500 * dt;
+    paddle.x += Math.max(-maxStep, Math.min(maxStep, dx));
+    paddle.vel = dt > 0 ? (paddle.x - prevX) / dt : 0;
+
+    if (ball.serving) {
+      ball.x = paddle.x;
+      ball.y = PADDLE_Y - BALL_R - 4 + Math.sin(elapsed * 6) * 2;
+      if (state === 'playing') {
+        serveTimer -= dt;
+        if (serveTimer <= 0) launchBall();
+      }
+      return;
+    }
+
+    // すり抜け防止のため速度に応じて分割
+    var speed = Math.hypot(ball.vx, ball.vy);
+    var steps = Math.max(1, Math.ceil(speed * dt / (BALL_R * 0.6)));
+    var sdt = dt / steps;
+    for (var s = 0; s < steps; s++) {
+      // 重力＋羽根らしい空気抵抗
+      ball.vy += GRAVITY * sdt;
+      var drag = Math.exp(-0.14 * sdt);
+      ball.vx *= Math.exp(-0.05 * sdt);
+      ball.vy *= drag;
+      if (ball.vy > 770) ball.vy = 770;      // 落下の上限（終端速度）
+      if (ball.vy < -940) ball.vy = -940;
+
+      var prevBallX = ball.x, prevBallY = ball.y;
+      ball.x += ball.vx * sdt;
+      ball.y += ball.vy * sdt;
+
+      // 左右の壁
+      if (ball.x < BALL_R + 4) { ball.x = BALL_R + 4; ball.vx = Math.abs(ball.vx) * 0.92; }
+      if (ball.x > W - BALL_R - 4) { ball.x = W - BALL_R - 4; ball.vx = -Math.abs(ball.vx) * 0.92; }
+      // 天井
+      if (ball.y < CEILING + BALL_R) { ball.y = CEILING + BALL_R; ball.vy = Math.max(ball.vy, 210); }
+
+      // 羽子板：当たった位置で方向を制御
+      if (ball.vy > 0 &&
+          prevBallY + BALL_R <= PADDLE_Y + 6 &&
+          ball.y + BALL_R >= PADDLE_Y &&
+          Math.abs(ball.x - paddle.x) <= PADDLE_W / 2 + BALL_R * 0.55) {
+        var offset = (ball.x - paddle.x) / (PADDLE_W / 2); // -1(左端)〜1(右端)
+        offset = Math.max(-1, Math.min(1, offset));
+        ball.y = PADDLE_Y - BALL_R;
+        ball.vx = offset * 600 + paddle.vel * 0.12;
+        ball.vx = Math.max(-640, Math.min(640, ball.vx));
+        ball.vy = -(900 - Math.abs(offset) * 150); // 真ん中ほど高く上がる
+        paddleSquash = 1;
+        sfxPaddle();
+        spawnPuff(ball.x, PADDLE_Y);
+        continue;
+      }
+
+      // ブロック
+      for (var i = 0; i < blocks.length; i++) {
+        var b = blocks[i];
+        var nearX = Math.max(b.x, Math.min(ball.x, b.x + b.w));
+        var nearY = Math.max(b.y, Math.min(ball.y, b.y + b.h));
+        var ddx = ball.x - nearX, ddy = ball.y - nearY;
+        if (ddx * ddx + ddy * ddy > BALL_R * BALL_R) continue;
+
+        // どの面に当たったか（直前位置で判定）
+        var fromBelow = prevBallY - BALL_R >= b.y + b.h - 2;
+        var fromAbove = prevBallY + BALL_R <= b.y + 2;
+        var fromSide = prevBallX + BALL_R <= b.x + 2 || prevBallX - BALL_R >= b.x + b.w - 2;
+        if (fromSide && !fromBelow && !fromAbove) {
+          var dir = ball.x < b.x + b.w / 2 ? -1 : 1;
+          if ((dir < 0 && ball.vx <= 0) || (dir > 0 && ball.vx >= 0)) continue;
+          ball.vx = dir * Math.max(200, Math.min(520, Math.abs(ball.vx) * 0.85));
+          ball.vy = Math.max(ball.vy, 335); // 崩したら下へ抜ける（連鎖防止）
+          ball.x = dir < 0 ? b.x - BALL_R : b.x + b.w + BALL_R;
+        } else if (fromAbove) {
+          if (ball.vy <= 0) continue;
+          // 上から叩き割って、そのまま下へ落ちる（上面を歩く連鎖防止）
+          ball.vy = 170;
+          ball.vx += (ball.x < b.x + b.w / 2 ? -170 : 170);
+          ball.vx = Math.max(-560, Math.min(560, ball.vx));
+          ball.y = b.y - BALL_R;
+        } else {
+          if (ball.vy >= 0) continue;
+          // 下から当たった（通常ケース）：跳ね返って落ちてくる
+          ball.vy = Math.max(385, Math.min(560, Math.abs(ball.vy) * 0.55));
+          ball.y = b.y + b.h + BALL_R;
+        }
+        blocks.splice(i, 1);
+        breakBlock(b);
+        break;
+      }
+      if (state !== 'playing') return; // 全消しで終了が決まったらここで止める
+
+      if (ball.y - BALL_R > H + 6) { missBall(); return; }
+    }
+  }
+
+  function spawnPuff(x, y) {
+    if (reducedMotion) return;
+    for (var i = 0; i < 6; i++) {
+      particles.push({
+        x: x + (Math.random() * 2 - 1) * 16, y: y,
+        vx: (Math.random() * 2 - 1) * 90, vy: -Math.random() * 60 - 10,
+        size: 2 + Math.random() * 3, rot: Math.random() * Math.PI,
+        vr: (Math.random() * 2 - 1) * 6, color: '#fff6e3',
+        t: 0, life: 0.35 + Math.random() * 0.25
+      });
+    }
+  }
+
+  /* ---------- 描画 ---------- */
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawBackground() {
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#1b2c52');
+    grad.addColorStop(0.55, '#142242');
+    grad.addColorStop(1, '#0d1730');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 初日の出
+    var sun = ctx.createRadialGradient(W / 2, 190, 10, W / 2, 190, 210);
+    sun.addColorStop(0, 'rgba(214,58,47,.5)');
+    sun.addColorStop(0.55, 'rgba(214,58,47,.22)');
+    sun.addColorStop(1, 'rgba(214,58,47,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, W, 420);
+    ctx.beginPath();
+    ctx.arc(W / 2, 190, 92, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(200,55,45,.34)';
+    ctx.fill();
+
+    // 青海波（うっすら）
+    ctx.strokeStyle = 'rgba(150,180,230,.10)';
+    ctx.lineWidth = 1.4;
+    var R = 26;
+    for (var row = 0; row < 9; row++) {
+      for (var col = -1; col < 9; col++) {
+        var cx = col * R * 2 + (row % 2 ? R : 0);
+        var cy = 300 + row * R * 0.62;
+        for (var k = 1; k <= 3; k++) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, R * k / 3, Math.PI, 0);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 梅の花びらが舞う
+    ctx.fillStyle = 'rgba(255,205,215,.5)';
+    for (var i = 0; i < 14; i++) {
+      var px = (i * 67 + Math.sin(elapsed * 0.7 + i) * 14 + elapsed * 9) % (W + 30) - 15;
+      var py = (i * 113 + elapsed * (13 + (i % 4) * 4)) % (H + 24) - 12;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(elapsed * 0.8 + i * 1.7);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.6, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 床（板の間）
+    var floorY = H - 34;
+    var fgrad = ctx.createLinearGradient(0, floorY, 0, H);
+    fgrad.addColorStop(0, '#5d3a1e');
+    fgrad.addColorStop(1, '#3c2412');
+    ctx.fillStyle = fgrad;
+    ctx.fillRect(0, floorY, W, H - floorY);
+    ctx.fillStyle = 'rgba(232,184,96,.75)';
+    ctx.fillRect(0, floorY, W, 2.5);
+    ctx.strokeStyle = 'rgba(0,0,0,.28)';
+    ctx.lineWidth = 1.5;
+    for (var fx = 40; fx < W; fx += 52) {
+      ctx.beginPath(); ctx.moveTo(fx, floorY + 3); ctx.lineTo(fx - 8, H); ctx.stroke();
+    }
+
+    // 左右の壁の金ライン
+    ctx.fillStyle = 'rgba(232,184,96,.35)';
+    ctx.fillRect(2, CEILING, 2, floorY - CEILING);
+    ctx.fillRect(W - 4, CEILING, 2, floorY - CEILING);
+  }
+
+  function drawBlock(b) {
+    var appear = Math.min(1, Math.max(0, (elapsed - b.bornAt) / 0.28));
+    if (appear <= 0) return;
+    var scale = 0.6 + 0.4 * (1 - Math.pow(1 - appear, 3));
+    var style = BLOCK_STYLE[b.value];
+    ctx.save();
+    ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-b.w / 2, -b.h / 2);
+
+    // ぽち袋
+    ctx.shadowColor = 'rgba(0,0,0,.4)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 3;
+    roundRect(0, 0, b.w, b.h, 7);
+    ctx.fillStyle = style.bg;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = style.edge;
+    ctx.stroke();
+
+    // 袋の折り返し（V字）
+    ctx.beginPath();
+    ctx.moveTo(3, 3);
+    ctx.lineTo(b.w / 2, 15);
+    ctx.lineTo(b.w - 3, 3);
+    ctx.strokeStyle = style.edge;
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha = 0.65;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 水引の結び
+    ctx.strokeStyle = style.knot;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(b.w / 2 - 6, 9, 6, 3.6, -0.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(b.w / 2 + 6, 9, 6, 3.6, 0.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(b.w / 2, 10, 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = style.knot;
+    ctx.fill();
+
+    // 金額
+    ctx.fillStyle = style.text;
+    ctx.font = '900 15px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(b.value.toLocaleString('ja-JP') + '円', b.w / 2, b.h - 10);
+    ctx.restore();
+  }
+
+  function drawPaddle() {
+    var squash = paddleSquash > 0 ? Math.sin(paddleSquash * Math.PI) : 0;
+    var tilt = Math.max(-0.14, Math.min(0.14, paddle.vel * 0.00011));
+    ctx.save();
+    ctx.translate(paddle.x, PADDLE_Y + PADDLE_H / 2);
+    ctx.rotate(tilt);
+    ctx.scale(1 + squash * 0.06, 1 - squash * 0.22);
+
+    // 影
+    ctx.beginPath();
+    ctx.ellipse(0, 34, PADDLE_W * 0.52, 7, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,.32)';
+    ctx.fill();
+
+    // 柄
+    roundRect(-9, 6, 18, 30, 7);
+    var handleGrad = ctx.createLinearGradient(-9, 0, 9, 0);
+    handleGrad.addColorStop(0, '#a8642f');
+    handleGrad.addColorStop(0.5, '#d99a55');
+    handleGrad.addColorStop(1, '#a8642f');
+    ctx.fillStyle = handleGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#7c4a1e';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // 羽子板の面（横長）
+    var pw = PADDLE_W + 14, ph = 24;
+    roundRect(-pw / 2, -ph / 2, pw, ph, 12);
+    var wood = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
+    wood.addColorStop(0, '#f0c07c');
+    wood.addColorStop(0.5, '#e0a458');
+    wood.addColorStop(1, '#c07f3a');
+    ctx.fillStyle = wood;
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#8f211a';
+    ctx.stroke();
+    // 木目
+    ctx.strokeStyle = 'rgba(140,85,35,.45)';
+    ctx.lineWidth = 1.2;
+    [-5, 0, 5].forEach(function (oy) {
+      ctx.beginPath();
+      ctx.moveTo(-pw / 2 + 10, oy);
+      ctx.bezierCurveTo(-pw / 4, oy - 2.5, pw / 4, oy + 2.5, pw / 2 - 10, oy);
+      ctx.stroke();
+    });
+    // 中央の梅の絵
+    ctx.fillStyle = '#c8372d';
+    for (var i = 0; i < 5; i++) {
+      var a = i / 5 * Math.PI * 2 - Math.PI / 2;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * 5.4, Math.sin(a) * 5.4, 4.6, 3.6, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8b860';
+    ctx.fill();
+    // 端の金具
+    ctx.fillStyle = '#e8b860';
+    [-pw / 2 + 7, pw / 2 - 7].forEach(function (ox) {
+      ctx.beginPath(); ctx.arc(ox, 0, 3, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawBall() {
+    // 軌跡
+    for (var i = 0; i < trail.length; i++) {
+      var t = trail[i];
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, BALL_R * 0.55 * (i / trail.length), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,240,210,' + (0.16 * i / trail.length) + ')';
+      ctx.fill();
+    }
+
+    var angle = ball.serving ? 0 : Math.atan2(ball.vy, ball.vx) - Math.PI / 2;
+    ctx.save();
+    ctx.translate(ball.x, ball.y);
+    ctx.rotate(angle);
+
+    // 羽根（白い羽が扇状に）
+    var flutter = Math.sin(elapsed * 26) * 0.05;
+    for (var f = -2; f <= 2; f++) {
+      ctx.save();
+      ctx.rotate(f * 0.30 + flutter * f);
+      var len = 30 - Math.abs(f) * 3.5;
+      var fgrad = ctx.createLinearGradient(0, 0, 0, -len);
+      fgrad.addColorStop(0, '#e8e2d2');
+      fgrad.addColorStop(1, '#ffffff');
+      ctx.beginPath();
+      ctx.ellipse(0, -len / 2 - 4, 5.2, len / 2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = fgrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(170,160,140,.6)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.lineTo(0, -len - 2);
+      ctx.strokeStyle = 'rgba(150,140,120,.7)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // ムクロジの玉
+    var seed = ctx.createRadialGradient(-3.5, -3.5, 1.5, 0, 0, BALL_R);
+    seed.addColorStop(0, '#5a4a42');
+    seed.addColorStop(0.55, '#241b16');
+    seed.addColorStop(1, '#0d0906');
+    ctx.beginPath();
+    ctx.arc(0, 0, BALL_R * 0.82, 0, Math.PI * 2);
+    ctx.fillStyle = seed;
+    ctx.fill();
+    // 赤い帯
+    ctx.beginPath();
+    ctx.ellipse(0, -BALL_R * 0.42, BALL_R * 0.72, BALL_R * 0.3, 0, 0, Math.PI);
+    ctx.fillStyle = '#c8372d';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEffects(dt) {
+    // 破片
+    particles = particles.filter(function (p) { return p.t < p.life; });
+    particles.forEach(function (p) {
+      p.t += dt;
+      p.vy += GRAVITY * 0.55 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+
+    // 紙吹雪（結果画面）
+    confetti.forEach(function (p) {
+      p.x += (p.vx + Math.sin(elapsed * 3 + p.rot) * 26) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      if (p.y > H + 16) { p.y = -16; p.x = Math.random() * W; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      ctx.restore();
+    });
+
+    // スコア表示
+    floaters = floaters.filter(function (f) { return f.t < 0.95; });
+    floaters.forEach(function (f) {
+      f.t += dt;
+      var k = f.t / 0.95;
+      ctx.save();
+      ctx.globalAlpha = 1 - k * k;
+      ctx.font = '900 ' + (f.big ? 23 : 18) + 'px "Zen Maru Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(60,20,8,.85)';
+      var y = f.y - k * 46;
+      ctx.strokeText(f.text, f.x, y);
+      ctx.fillStyle = f.big ? '#ffd97a' : '#fff6e3';
+      ctx.fillText(f.text, f.x, y);
+      ctx.restore();
+    });
+
+    // バナー
+    if (banner) {
+      banner.t += dt;
+      if (banner.t > 1.25) banner = null;
+      else {
+        var bk = banner.t / 1.25;
+        var alpha = bk < 0.18 ? bk / 0.18 : (bk > 0.72 ? (1 - bk) / 0.28 : 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '700 30px "Kaisei Decol", serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(50,16,8,.9)';
+        ctx.strokeText(banner.text, W / 2, 356);
+        ctx.fillStyle = banner.color;
+        ctx.fillText(banner.text, W / 2, 356);
+        ctx.restore();
+      }
+    }
+  }
+
+  /* ---------- メインループ ---------- */
+  var lastTs = null;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (lastTs === null) lastTs = ts;
+    var dt = Math.min(0.033, (ts - lastTs) / 1000);
+    lastTs = ts;
+    elapsed += dt;
+    if (paddleSquash > 0) paddleSquash = Math.max(0, paddleSquash - dt * 5);
+
+    if (state === 'playing') {
+      timeLeft -= dt;
+      var whole = Math.ceil(timeLeft);
+      if (whole !== lastWholeSec) {
+        lastWholeSec = whole;
+        if (whole <= 5 && whole > 0) sfxBeep();
+      }
+      stepBall(dt);
+      updateHud();
+      if (state === 'playing' && timeLeft <= 0) finishGame('time');
+    } else if (state === 'clearing') {
+      clearTimer -= dt;
+      if (clearTimer <= 0) finishGame('clear');
+    } else if (state === 'ready') {
+      stepBall(dt); // 羽子板だけ動かせる
+    }
+
+    // 軌跡
+    if (!ball.serving && state === 'playing') {
+      trail.push({ x: ball.x, y: ball.y });
+      if (trail.length > 9) trail.shift();
+    } else if (trail.length) trail.shift();
+
+    ctx.save();
+    if (shake > 0.1) {
+      ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
+      shake *= Math.pow(0.001, dt); // すぐ収まる
+    } else shake = 0;
+    drawBackground();
+    blocks.forEach(drawBlock);
+    drawPaddle();
+    if (state !== 'finished') drawBall();
+    drawEffects(dt);
+    ctx.restore();
+  }
+  updateHud(true);
+  requestAnimationFrame(frame);
+
+  // ?autostart=1 で親HTML側から即開始できる
+  if (new URLSearchParams(window.location.search).get('autostart') === '1') {
+    startGame();
+  }
+})();
+</script>
+</body>
+</html>
