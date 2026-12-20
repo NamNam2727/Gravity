@@ -156,8 +156,8 @@
     }
 
     function playerOut() {
-      score -= 200;
-      addFloater(arena.x, arena.y, '-200円', '#ff6b6b', 30);
+      score -= 100;
+      addFloater(arena.x, arena.y, '-100円', '#ff6b6b', 30);
       burst(player.x, player.y, '#2471d3', 22);
       sfx.out(); shake = 8;
       respawnTimer = 1.0;
@@ -532,7 +532,7 @@
         'タップで鞭を入れて回転を回復しよう',
         '（回しすぎるとふらつく！）',
         '',
-        '自分が場外に出ると -200円',
+        '自分が場外に出ると -100円',
         '制限時間は30秒'
       ];
       lines.forEach(function (s, i) { ctx.fillText(s, W / 2, cy - 56 + i * 25); });
