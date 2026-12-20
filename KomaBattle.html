@@ -70,7 +70,19 @@
     const sfx = {
       hit: function (p) { beep(180 + p * 220, 0.08, 'triangle', 0.10); },
       whip: function () { beep(900, 0.12, 'sawtooth', 0.05, 300); },
-      coin: function () { beep(880, 0.09, 'square', 0.06); setTimeout(function(){beep(1320,0.14,'square',0.06);},70); },
+      coin: function (value, isGold) {
+        // bigger prize = higher, richer jingle; gold top gets a fanfare
+        function notes(freqs, step, type, vol) {
+          freqs.forEach(function (f, i) { setTimeout(function () { beep(f, 0.16, type || 'square', vol || 0.06); }, i * step); });
+        }
+        if (isGold) { notes([523,659,784,1046,1318,1568], 85, 'triangle', 0.12); setTimeout(function(){beep(2093,0.35,'triangle',0.12);beep(1046,0.35,'sine',0.10);}, 540); }
+        else if (value >= 3000) { notes([880,1108,1318,1760,2217], 65, 'square', 0.07); setTimeout(function(){beep(1760,0.25,'triangle',0.10);beep(1318,0.25,'sine',0.08);}, 340); }
+        else if (value >= 2500) { notes([784,987,1174,1568,1975], 65, 'square', 0.07); }
+        else if (value >= 2000) { notes([698,880,1046,1396], 70, 'square', 0.065); setTimeout(function(){beep(1396,0.22,'triangle',0.09);}, 300); }
+        else if (value >= 1500) { notes([659,830,987,1318], 75, 'square', 0.06); }
+        else if (value >= 1000) { notes([587,739,880], 80, 'square', 0.06); }
+        else { notes([523,659], 90, 'square', 0.055); }
+      },
       out: function () { beep(400, 0.35, 'sine', 0.14, 90); },
       gold: function () { [660,880,1100,1320].forEach(function(f,i){ setTimeout(function(){beep(f,0.12,'triangle',0.10);}, i*80); }); },
       end: function () { [523,659,784].forEach(function(f,i){ setTimeout(function(){beep(f,0.18,'triangle',0.12);}, i*140); }); }
@@ -79,7 +91,7 @@
     // --- state ---
     let screen = 'title'; // title | play | result
     let score = 0, timeLeft = GAME_TIME, elapsed = 0;
-    let combo = 0, maxCombo = 0, comboTimer = 0, defeated = 0;
+    let defeated = 0;
     let player = null, enemies = [], particles = [], floaters = [];
     let spawnTimer = 0, goldSpawned = false, banner = null, bannerTimer = 0;
     let whipCooldown = 0, flickCooldown = 0, respawnTimer = 0, sentDone = false;
@@ -111,18 +123,13 @@
 
     function startPlay() {
       score = 0; timeLeft = GAME_TIME; elapsed = 0;
-      combo = 0; maxCombo = 0; comboTimer = 0; defeated = 0;
+      defeated = 0;
       enemies = []; particles = []; floaters = [];
       spawnTimer = 0; goldSpawned = false; banner = null;
       whipCooldown = 0; flickCooldown = 0; respawnTimer = 0; drag = null; spinWarned = false;
       player = makePlayer();
       for (let i = 0; i < 4; i++) spawnEnemy(false);
       screen = 'play';
-    }
-
-    function comboMultiplier() {
-      if (combo <= 1) return 1;
-      return Math.min(3, 1 + (combo - 1) * 0.5);
     }
 
     function addFloater(x, y, text, color, size) {
@@ -140,14 +147,9 @@
       e.dead = true;
       burst(e.x, e.y, e.color, e.isGold ? 34 : 18);
       if (elapsed - e.lastHitByPlayer <= 3.5) {
-        combo = (comboTimer > 0) ? combo + 1 : 1;
-        comboTimer = 4;
-        maxCombo = Math.max(maxCombo, combo);
-        const gained = Math.round(e.value * comboMultiplier());
-        score += gained; defeated++;
-        addFloater(e.x, e.y - 20, '+' + gained.toLocaleString() + '円', e.isGold ? '#ffd700' : '#fff', e.isGold ? 30 : 22);
-        if (combo >= 2) addFloater(e.x, e.y + 8, combo + '連コンボ ×' + comboMultiplier().toFixed(1), '#ffb84d', 17);
-        sfx.coin();
+        score += e.value; defeated++;
+        addFloater(e.x, e.y - 20, '+' + e.value.toLocaleString() + '円', e.isGold ? '#ffd700' : '#fff', e.isGold ? 30 : 22);
+        sfx.coin(e.value, e.isGold);
       } else {
         addFloater(e.x, e.y - 20, '場外！', '#ccc', 17);
       }
@@ -155,7 +157,6 @@
 
     function playerOut() {
       score -= 1000;
-      combo = 0; comboTimer = 0;
       addFloater(arena.x, arena.y, '-1,000円', '#ff6b6b', 30);
       burst(player.x, player.y, '#2471d3', 22);
       sfx.out(); shake = 8;
@@ -254,7 +255,6 @@
       if (screen !== 'play') return;
 
       elapsed += dt; timeLeft = Math.max(0, GAME_TIME - elapsed);
-      if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) combo = 0; }
       if (whipCooldown > 0) whipCooldown -= dt;
       if (flickCooldown > 0) flickCooldown -= dt;
 
@@ -446,10 +446,6 @@
       roundRect(16, hudY + 36, W - 32, 8, 4); ctx.fill();
       ctx.fillStyle = timeLeft <= 5 ? '#ff6b6b' : '#ffd166';
       roundRect(16, hudY + 36, (W - 32) * (timeLeft / GAME_TIME), 8, 4); ctx.fill();
-      if (combo >= 2 && screen === 'play') {
-        ctx.textAlign = 'left'; ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#ffb84d';
-        ctx.fillText(combo + '連コンボ ×' + comboMultiplier().toFixed(1), 16, hudY + 68);
-      }
 
       if (banner) {
         ctx.textAlign = 'center'; ctx.font = 'bold 30px sans-serif';
@@ -554,7 +550,7 @@
       ctx.font = 'bold 52px sans-serif'; ctx.fillStyle = '#fff';
       ctx.fillText(score.toLocaleString() + '円', W / 2, cy - 24);
       ctx.font = '17px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fillText('倒したコマ ' + defeated + '体 ／ 最大コンボ ' + maxCombo + '連', W / 2, cy + 22);
+      ctx.fillText('倒したコマ ' + defeated + '体', W / 2, cy + 22);
       endBtn = panelButton(W / 2, cy + 110, 220, 60, sentDone ? 'ありがとう！' : 'おしまい', sentDone ? '#7f8c8d' : '#c0392b');
     }
 
