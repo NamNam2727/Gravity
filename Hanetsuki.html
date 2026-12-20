@@ -136,10 +136,10 @@
   .legend span {
     font-size: 12.5px; font-weight: 900; padding: 4px 9px; border-radius: 999px; color: #fff;
   }
-  .legend .v500  { background: #e9d9ae; color: #8a4b1f; }
-  .legend .v1000 { background: #1f7a6d; }
-  .legend .v1500 { background: #6a4c93; }
-  .legend .v2000 { background: #c8372d; }
+  .legend .v100  { background: #e9d9ae; color: #8a4b1f; }
+  .legend .v200 { background: #1f7a6d; }
+  .legend .v300 { background: #6a4c93; }
+  .legend .v400 { background: #c8372d; }
 
   .big-btn {
     display: block; width: 100%;
@@ -197,11 +197,11 @@
       <ul class="rules">
         <li>指（マウス）で<b>羽子板</b>を動かして羽根を打ち返そう</li>
         <li>羽子板の<b>右側</b>に当てると右へ、<b>左側</b>なら左へ飛ぶ。真ん中は高くまっすぐ！</li>
-        <li>羽根は<b>重力</b>で落ちてくる。落とすと<b>-1,000円</b>＆打ち直しで時間のロス</li>
-        <li>奥の列ほど高額。全部消すと<b>ボーナス10,000円</b>でその場で終了！</li>
+        <li>羽根は<b>重力</b>で落ちてくる。落とすと<b>-100円</b>＆打ち直しで時間のロス</li>
+        <li>奥の列ほど高額。全部消すと<b>ボーナス2,000円</b>でその場で終了！</li>
       </ul>
       <div class="legend" aria-label="ブロックの金額（手前から奥へ）">
-        <span class="v500">500円</span><span class="v1000">1000円</span><span class="v1500">1500円</span><span class="v2000">2000円</span>
+        <span class="v100">100円</span><span class="v200">200円</span><span class="v300">300円</span><span class="v400">400円</span>
       </div>
       <button class="big-btn" id="start-btn" type="button">はじめる</button>
     </div>
@@ -232,14 +232,14 @@
 (function () {
   var W = 400, H = 640;
   var TIME_LIMIT = 30;
-  var CLEAR_BONUS = 10000;    // 全消しボーナス（獲得して終了）
-  var MISS_PENALTY = 1000;    // 羽根を落としたときの減点
+  var CLEAR_BONUS = 2000;    // 全消しボーナス（獲得して終了）
+  var MISS_PENALTY = 100;    // 羽根を落としたときの減点
   var GRAVITY = 760;          // px/s^2 羽根にかかる重力
   var CEILING = 72;           // HUDの下端
   var PADDLE_Y = 566;
   var PADDLE_W = 106, PADDLE_H = 16;
   var BALL_R = 12;
-  var ROW_VALUES = [2000, 1500, 1000, 500]; // 奥(上)から手前(下)へ
+  var ROW_VALUES = [400, 300, 200, 100]; // 奥(上)から手前(下)へ
   var COLS = 6;
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -266,7 +266,7 @@
   var state = 'ready'; // ready | playing | clearing | finished
   var score = 0, timeLeft = TIME_LIMIT, misses = 0;
   var clearBonus = 0, finishReason = 'time'; // 'time' | 'clear'
-  var counts = { 500: 0, 1000: 0, 1500: 0, 2000: 0 };
+  var counts = { 100: 0, 200: 0, 300: 0, 400: 0 };
   var blocks = [];
   var particles = [], floaters = [], trail = [], confetti = [];
   var banner = null; // {text, t, color}
@@ -280,10 +280,10 @@
   var keys = {};
 
   var BLOCK_STYLE = {
-    500:  { bg: '#f3e3ba', edge: '#d9b96a', text: '#8a4b1f', knot: '#c8372d' },
-    1000: { bg: '#1f7a6d', edge: '#14594f', text: '#eafff8', knot: '#f3e3ba' },
-    1500: { bg: '#6a4c93', edge: '#4c3468', text: '#f4ecff', knot: '#e8b860' },
-    2000: { bg: '#c8372d', edge: '#8f211a', text: '#fff3d6', knot: '#e8b860' }
+    100:  { bg: '#f3e3ba', edge: '#d9b96a', text: '#8a4b1f', knot: '#c8372d' },
+    200: { bg: '#1f7a6d', edge: '#14594f', text: '#eafff8', knot: '#f3e3ba' },
+    300: { bg: '#6a4c93', edge: '#4c3468', text: '#f4ecff', knot: '#e8b860' },
+    400: { bg: '#c8372d', edge: '#8f211a', text: '#fff3d6', knot: '#e8b860' }
   };
 
   function makeBlocks() {
@@ -329,10 +329,10 @@
   }
   function sfxPaddle() { tone(210, 0.09, 'triangle', 0.28, 95); tone(880, 0.04, 'sine', 0.05); }
   function sfxBlock(value) {
-    var base = { 500: 587, 1000: 740, 1500: 880, 2000: 1175 }[value] || 660;
+    var base = { 100: 587, 200: 740, 300: 880, 400: 1175 }[value] || 660;
     tone(base, 0.14, 'triangle', 0.22);
     tone(base * 1.5, 0.18, 'sine', 0.14, null, 0.03);
-    if (value === 2000) tone(1568, 0.25, 'sine', 0.12, null, 0.07);
+    if (value === 400) tone(1568, 0.25, 'sine', 0.12, null, 0.07);
   }
   function sfxMiss() { tone(392, 0.28, 'sine', 0.16, 196); }
   function sfxBeep() { tone(1046, 0.09, 'square', 0.06); }
@@ -380,7 +380,7 @@
   function resetGame() {
     score = 0; timeLeft = TIME_LIMIT; misses = 0;
     clearBonus = 0; finishReason = 'time';
-    counts = { 500: 0, 1000: 0, 1500: 0, 2000: 0 };
+    counts = { 100: 0, 200: 0, 300: 0, 400: 0 };
     particles = []; floaters = []; trail = []; confetti = [];
     banner = null; clearTimer = 0; shake = 0; gameOverSent = false;
     var endBtn = document.getElementById('end-btn');
@@ -423,10 +423,10 @@
     floaters.push({
       x: b.x + b.w / 2, y: b.y + b.h / 2,
       text: '+' + b.value.toLocaleString('ja-JP') + '円',
-      t: 0, big: b.value >= 1500
+      t: 0, big: b.value >= 300
     });
     var style = BLOCK_STYLE[b.value];
-    var n = reducedMotion ? 4 : (b.value === 2000 ? 22 : 13);
+    var n = reducedMotion ? 4 : (b.value === 400 ? 22 : 13);
     for (var i = 0; i < n; i++) {
       particles.push({
         x: b.x + Math.random() * b.w,
@@ -440,7 +440,7 @@
         t: 0, life: 0.55 + Math.random() * 0.4
       });
     }
-    if (b.value === 2000 && !reducedMotion) shake = Math.max(shake, 3.5);
+    if (b.value === 400 && !reducedMotion) shake = Math.max(shake, 3.5);
     scoreNum.classList.remove('pop');
     void scoreNum.offsetWidth;
     scoreNum.classList.add('pop');
@@ -510,9 +510,9 @@
 
   function rankText() {
     if (clearBonus > 0) return '全消し達成！大盤振る舞い';
-    if (score >= 24000) return '見事な羽根つき！';
-    if (score >= 15000) return 'なかなかの腕前';
-    if (score >= 8000) return '縁起のいい滑り出し';
+    if (score >= 4800) return '見事な羽根つき！';
+    if (score >= 3000) return 'なかなかの腕前';
+    if (score >= 1600) return '縁起のいい滑り出し';
     return '来年こそリベンジ！';
   }
 
@@ -521,7 +521,7 @@
       finishReason === 'clear' ? '全消し達成！' : 'タイムアップ';
     document.getElementById('result-total-num').textContent = score.toLocaleString('ja-JP');
     document.getElementById('result-rank').textContent = rankText();
-    var rows = [2000, 1500, 1000, 500].map(function (v) {
+    var rows = [400, 300, 200, 100].map(function (v) {
       return '<tr><td><span class="dot" style="background:' + BLOCK_STYLE[v].bg + '"></span>' +
         v.toLocaleString('ja-JP') + '円 × ' + counts[v] + '</td><td>' +
         (v * counts[v]).toLocaleString('ja-JP') + '円</td></tr>';
@@ -530,7 +530,7 @@
       rows += '<tr><td><span class="dot" style="background:#e8b860"></span>全消しボーナス</td><td>' +
         clearBonus.toLocaleString('ja-JP') + '円</td></tr>';
     }
-    var totalBlocks = counts[500] + counts[1000] + counts[1500] + counts[2000];
+    var totalBlocks = counts[100] + counts[200] + counts[300] + counts[400];
     rows += '<tr><td>崩したブロック</td><td>' + totalBlocks + '個</td></tr>';
     if (finishReason === 'clear') {
       rows += '<tr><td>残り時間</td><td>' + Math.ceil(timeLeft) + '秒</td></tr>';
