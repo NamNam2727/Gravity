@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  function topExclusionHeight() { return window.innerHeight >= 812 ? 98 : 74; }
+  function topExclusionHeight() { return 0; } // 30秒ゲームシリーズでは上部の禁止領域への配慮は不要（2026-12-21 ユーザー決定）
   function adjustLayout() {
     document.documentElement.style.setProperty('--exclusion-height', topExclusionHeight() + 'px');
   }
