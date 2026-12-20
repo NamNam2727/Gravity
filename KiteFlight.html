@@ -8,14 +8,13 @@
 <title>お年玉キャッチ凧フライト</title>
 <style>
   :root{
-    --exclusion-height:74px;
+    --exclusion-height:0px; /* 30秒ゲームシリーズでは上部の禁止領域への配慮は不要 */
     --ink:#26324a;
     --red:#d9362b;
     --red-dark:#b3241c;
     --gold:#f2a81d;
     --panel:rgba(255,253,247,.94);
   }
-  @media (min-height:812px){ :root{ --exclusion-height:98px; } }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ height:100%; }
   body{
@@ -369,7 +368,7 @@ function resize(){
   DPR = Math.min(window.devicePixelRatio||1, 2);
   canvas.width = Math.round(W*DPR);
   canvas.height = Math.round(H*DPR);
-  var ex = (window.innerHeight>=812) ? '98px' : '74px';
+  var ex = '0px';
   document.documentElement.style.setProperty('--exclusion-height', ex);
 }
 window.addEventListener('resize', resize);
