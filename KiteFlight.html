@@ -8,7 +8,6 @@
 <title>お年玉キャッチ凧フライト</title>
 <style>
   :root{
-    --exclusion-height:0px; /* 30秒ゲームシリーズでは上部の禁止領域への配慮は不要 */
     --ink:#26324a;
     --red:#d9362b;
     --red-dark:#b3241c;
@@ -54,7 +53,7 @@
   /* ---------- HUD ---------- */
   #hud{
     position:absolute; left:10px; right:10px;
-    top:calc(var(--exclusion-height) + 10px);
+    top:10px;
     z-index:5; pointer-events:none;
   }
   #hudRow{ display:flex; gap:8px; align-items:stretch; }
@@ -88,7 +87,7 @@
 
   #soundBtn{
     position:absolute; z-index:8;
-    right:10px; top:calc(var(--exclusion-height) + 86px);
+    right:10px; top:86px;
     width:42px; height:42px; border-radius:50%;
     border:2px solid rgba(38,50,74,.16);
     background:rgba(255,253,247,.85);
@@ -100,7 +99,7 @@
   #soundBtn.muted .waves{ display:none; }
   #soundBtn.muted .slash{ display:block; }
   body[data-state="result"] #soundBtn{ display:none; }
-  body[data-state="title"] #soundBtn{ top:calc(var(--exclusion-height) + 10px); }
+  body[data-state="title"] #soundBtn{ top:10px; }
 
   /* ---------- centre messages ---------- */
   #prompt{
@@ -130,7 +129,7 @@
   #banner.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
   #warn{
     position:absolute; z-index:6; left:50%;
-    top:calc(var(--exclusion-height) + 92px);
+    top:92px;
     transform:translateX(-50%);
     background:var(--red); color:#fff;
     font-size:17px; font-weight:900;
@@ -151,7 +150,7 @@
   #titleScreen{ pointer-events:none; }
   #titleHead{
     position:absolute; left:0; right:0;
-    top:calc(var(--exclusion-height) + 8px);
+    top:8px;
     text-align:center; padding:0 16px;
   }
   .badge{
@@ -202,7 +201,7 @@
   #resultScreen{
     align-items:center; justify-content:center;
     background:rgba(13,38,76,.42);
-    padding:calc(var(--exclusion-height) + 10px) 16px calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:10px 16px calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
   }
   #resultPanel{
     width:100%; max-width:400px;
@@ -276,7 +275,7 @@
             <path d="M7 12 L20 22 L33 12" fill="none" stroke="#d9362b" stroke-width="2.5"/>
             <circle cx="20" cy="26" r="4.5" fill="#f2a81d"/>
           </svg>
-          <span>ぽち袋に当たると<b>お年玉ゲット！</b>金ぽち袋は5,000円</span>
+          <span>ぽち袋に当たると<b>お年玉ゲット！</b>金ぽち袋は1,000円</span>
         </div>
         <div class="howtoRow">
           <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -286,7 +285,7 @@
             <path d="M31 18 L37 20 L31 22Z" fill="#f08c00"/>
             <circle cx="28" cy="18" r="1.3" fill="#fff"/>
           </svg>
-          <span>カラスに当たると<span class="minus"><b>−1,000円</b></span>。よけて飛ぼう</span>
+          <span>カラスに当たると<span class="minus"><b>−200円</b></span>。よけて飛ぼう</span>
         </div>
         <div class="howtoRow">
           <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -323,14 +322,14 @@
 var GAME_TIME   = 30;          // seconds
 var SPAWN_Z     = 60;          // depth where items appear
 var FOCAL       = 14;          // perspective focal length
-var CROW_PENALTY= 1000;
+var CROW_PENALTY= 200;
 var INVINCIBLE  = 1.5;         // seconds after a crow hit
-var GOLD_VALUE  = 5000;
+var GOLD_VALUE  = 1000;
 var VALUES = [                 // pochi-bag values and weights
-  { v:500,  w:0.40, band:'#ef7d9b' },
-  { v:1000, w:0.30, band:'#d9362b' },
-  { v:1500, w:0.20, band:'#7b5ea7' },
-  { v:2000, w:0.10, band:'#1c7ed6' }
+  { v:100,  w:0.40, band:'#ef7d9b' },
+  { v:200, w:0.30, band:'#d9362b' },
+  { v:300, w:0.20, band:'#7b5ea7' },
+  { v:400, w:0.10, band:'#1c7ed6' }
 ];
 
 /* ================= DOM ================= */
@@ -368,8 +367,6 @@ function resize(){
   DPR = Math.min(window.devicePixelRatio||1, 2);
   canvas.width = Math.round(W*DPR);
   canvas.height = Math.round(H*DPR);
-  var ex = '0px';
-  document.documentElement.style.setProperty('--exclusion-height', ex);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -416,26 +413,26 @@ function tone(freq,dur,type,vol,slideTo,delay){
 }
 function sfxCatch(value){
   /* bigger prize = higher, brighter, more notes */
-  if(value>=2000){
+  if(value>=400){
     var big=[988,1245,1480,1976,2489];
     for(var i=0;i<big.length;i++) tone(big[i],0.26,'triangle',0.27,null,i*0.055);
     tone(1319,0.34,'sine',0.18,null,0.30);
     tone(2637,0.38,'sine',0.20,null,0.30);
-  }else if(value>=1500){
+  }else if(value>=300){
     var mid=[880,1109,1319,1760];
     for(var j=0;j<mid.length;j++) tone(mid[j],0.24,'triangle',0.27,null,j*0.06);
     tone(2637,0.3,'sine',0.14,null,0.24);
-  }else if(value>=1000){
+  }else if(value>=200){
     tone(784,0.16,'triangle',0.26);
     tone(1047,0.18,'triangle',0.26,null,0.07);
     tone(1319,0.26,'triangle',0.25,null,0.14);
-  }else{ /* 500 */
+  }else{ /* 100 */
     tone(740,0.13,'sine',0.22);
     tone(988,0.18,'sine',0.22,null,0.07);
   }
 }
 function sfxGold(){
-  /* special fanfare for the 5,000 yen gold bag */
+  /* special fanfare for the 1,000 yen gold bag */
   var notes=[784,988,1175,1568,1976,2349];
   for(var i=0;i<notes.length;i++) tone(notes[i],0.32,'triangle',0.3,null,i*0.085);
   tone(1568,0.55,'sine',0.2,null,0.52);
