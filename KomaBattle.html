@@ -267,7 +267,7 @@
       spawnTimer -= dt;
       const normalCount = enemies.filter(function (e) { return !e.isGold && !e.dead; }).length;
       if (spawnTimer <= 0) {
-        spawnTimer = 1.8;
+        spawnTimer = 1.7;
         if (normalCount < 5 && timeLeft > 2) spawnEnemy(false);
       }
 
