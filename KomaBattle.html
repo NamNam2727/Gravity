@@ -40,7 +40,7 @@
   }, { passive: false });
 
   const GAME_TIME = 30;
-  const ENEMY_VALUES = [100, 200, 200, 300, 300, 400, 500, 600];
+  const ENEMY_VALUES = [200, 300, 300, 400, 400, 500, 600, 800];
   const ENEMY_COLORS = ['#e74c3c', '#9b59b6', '#27ae60', '#e67e22', '#d6336c', '#16a085'];
 
   window.startGame = function () {
@@ -110,7 +110,7 @@
       const e = {
         x: arena.x + Math.cos(a) * dist, y: arena.y + Math.sin(a) * dist,
         vx: -Math.cos(a) * 90, vy: -Math.sin(a) * 90,
-        r: isGold ? 30 : 21 + value / 100, // 100円=22 ... 600円=27
+        r: isGold ? 30 : 20 + value / 100, // 200円=22 ... 800円=28
         spin: isGold ? 100 : 70 + Math.random() * 30,
         angle: Math.random() * 6.28,
         color: isGold ? '#f1c40f' : ENEMY_COLORS[Math.floor(Math.random() * ENEMY_COLORS.length)],
@@ -267,7 +267,7 @@
       spawnTimer -= dt;
       const normalCount = enemies.filter(function (e) { return !e.isGold && !e.dead; }).length;
       if (spawnTimer <= 0) {
-        spawnTimer = 2.2;
+        spawnTimer = 1.8;
         if (normalCount < 5 && timeLeft > 2) spawnEnemy(false);
       }
 
