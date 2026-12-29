@@ -1,5 +1,5 @@
 // ==========================================
-// router_test.js v7 (2026-12-29)
+// router_test.js v8 (2026-12-29)
 // GRAVITYで何ができるか総当たり調査用。
 // RouterTest.html から読み込まれる本体。更新はこのファイルの差し替えのみ。
 // 使い方: ①「安全な一括テスト」を押す ②結果をコピーしてチャットへ貼る
@@ -112,7 +112,7 @@
   ];
 
   app.innerHTML =
-    '<h1>ルーターテスト v7</h1>' +
+    '<h1>ルーターテスト v8</h1>' +
 
     '<div class="sec"><div class="sec-t">① まずこれ（安全な一括テスト）</div>' +
     '<div class="desc">環境情報・SDKの全API（読み取り系）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。AI生成だけ、もし使えたら実際に生成が始まる可能性がある。</div>' +
@@ -155,6 +155,10 @@
     candidates.map(function (c, i) { return btn('b-cand-' + i, c[1], 'sub'); }).join('') +
     '</div>' +
 
+        '<div class="sec"><div class="sec-t">⑦ 遷移コマンド名の試行（ToRanking等）</div>' +
+    '<div class="desc">Web版JSで見つけたコマンド名をdeep linkとして送るよ。画面が開いたら教えてね。</div>' +
+    ['ToRanking','ToGame','ToMiniGame','ToChatList','ToNotification','ToFollowList','ToMyProfile','ToSearchResultPage'].map(function(c,i){return btn('b-to-'+i, c+' を試す', 'sub');}).join('') +
+    '</div>' +
     '<div class="sec"><div class="sec-t">⑥ Web標準機能（ゲームで使えるか）</div>' +
     btn('b-vibrate', '振動 vibrate', 'sub') +
     btn('b-beep', '音 WebAudio', 'sub') +
@@ -172,7 +176,7 @@
 
   var logEl = document.getElementById('log');
   logEl.textContent = lines.join('\n');
-  log('--- ルーターテストv7 起動 ---');
+  log('--- ルーターテストv8 起動 ---');
 
   // 親（アプリ）から来るメッセージを全部記録
   window.addEventListener('message', function (e) {
@@ -600,6 +604,13 @@
         s: 'web', b: c[0], uid: 1539168218, id: '43660', ugcGameId: '43660',
         web_url: 'https://www.gravity.place/share/ugcGame?id=43660'
       });
+    };
+  });
+
+
+  ['ToRanking','ToGame','ToMiniGame','ToChatList','ToNotification','ToFollowList','ToMyProfile','ToSearchResultPage'].forEach(function (c, i) {
+    document.getElementById('b-to-' + i).onclick = function () {
+      sendToApp(c, { s: 'web', b: c, uid: 1539168218, id: '43660', ugcGameId: '43660', gameId: '43660', web_url: 'https://www.gravity.place/share/ugcGame?id=43660' });
     };
   });
 
