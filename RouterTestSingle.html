@@ -10,7 +10,7 @@
 <div id="app"></div>
 <script>
 // ==========================================
-// router_test.js v8 (2026-12-29)
+// router_test.js v9 (2026-12-29)
 // GRAVITYで何ができるか総当たり調査用。
 // RouterTest.html から読み込まれる本体。更新はこのファイルの差し替えのみ。
 // 使い方: ①「安全な一括テスト」を押す ②結果をコピーしてチャットへ貼る
@@ -100,33 +100,11 @@
   function btn(id, label, cls) {
     return '<button class="btn ' + (cls || '') + '" id="' + id + '">' + label + '</button>';
   }
-  var candidates = [
-    ['ugcgamedetail', 'ゲーム詳細の候補1 ugcgamedetail'],
-    ['gamedetail', 'ゲーム詳細の候補2 gamedetail'],
-    ['gamelist', 'ゲーム一覧の候補 gamelist'],
-    ['ugcgamelist', 'ゲーム一覧の候補2 ugcgamelist'],
-    ['voiceroomlist', '音声ルーム一覧の候補 voiceroomlist'],
-    ['notificationlist', '通知の候補 notificationlist'],
-    ['notificationcenter', '通知の候補2 notificationcenter'],
-    ['messagelist', 'DM一覧の候補 messagelist'],
-    ['chatlist', 'DM一覧の候補2 chatlist'],
-    ['search', '検索の候補 search'],
-    ['searchcenter', '検索の候補2 searchcenter'],
-    ['rankinglist', 'ランキングの候補 rankinglist'],
-    ['followlist', 'フォロー一覧の候補 followlist'],
-    ['followerlist', 'フォロワー一覧の候補 followerlist'],
-    ['mypage', 'マイページの候補 mypage'],
-    ['setting', '設定の候補 setting'],
-    ['makequestion', '質問投稿の候補 makequestion'],
-    ['starlist', '星一覧の候補 starlist'],
-    ['feedlist', '投稿一覧の候補 feedlist']
-  ];
-
   app.innerHTML =
-    '<h1>ルーターテスト v8</h1>' +
+    '<h1>ルーターテスト v9</h1>' +
 
     '<div class="sec"><div class="sec-t">① まずこれ（安全な一括テスト）</div>' +
-    '<div class="desc">環境情報・SDKの全API（読み取り系）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。AI生成だけ、もし使えたら実際に生成が始まる可能性がある。</div>' +
+    '<div class="desc">環境情報・使えたSDK API（ユーザー情報・ルーム一覧）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。</div>' +
     btn('b-bulk', '▶ 安全な一括テストを実行') +
     btn('b-copy', '📋 結果ログをコピー（チャットへ貼ってね）', 'sub') +
     btn('b-clear', 'ログを消す', 'sub') +
@@ -138,13 +116,12 @@
     '<div class="sec"><div class="sec-t">② 保存がアプリ再起動で残るか</div>' +
     '<div class="desc">開くたびに5種類の保存へ時刻を書き込むよ。アプリを完全に閉じて開き直した時、①の結果に出る「前回の保存」で、残った保存方法が分かる。</div></div>' +
 
-    '<div class="sec"><div class="sec-t">③ 個別SDKテスト（影響があるもの）</div>' +
+    '<div class="sec"><div class="sec-t">③ 個別SDKテスト（使えたもの）</div>' +
     btn('b-room', '非公開ルーム作成→送信→退出（部屋を1つ作ってすぐ出る）', 'warn') +
-    btn('b-upload', '画像付き投稿テストA（使えたら実際に投稿される）', 'warn') +
     btn('b-score', 'スコア送信 gameOver=12345（ランキングに載るかも）', 'warn') +
     '</div>' +
 
-    '<div class="sec"><div class="sec-t">④ 画面を開く（既知のdeep link）</div>' +
+    '<div class="sec"><div class="sec-t">④ 画面を開く（使えたdeep link）</div>' +
     btn('b-profile', 'プロフィール（タブ0）', 'sub') +
     btn('b-profile1', 'プロフィール（タブ1）', 'sub') +
     btn('b-profile2', 'プロフィール（タブ2）', 'sub') +
@@ -153,41 +130,21 @@
     btn('b-question', '質問', 'sub') +
     '<textarea id="post-text">ルーターテストからの投稿だよ</textarea>' +
     btn('b-post-text', 'テキスト投稿画面へシェア', 'sub') +
-    btn('b-post-img', '投稿画面へ画像URL付きでシェア（付くか試す）', 'sub') +
     btn('b-postdetail', '投稿詳細 postdetail（Web版JSで発見）', 'sub') +
     btn('b-staractivity', '星イベント staractivity（Web版JSで発見）', 'sub') +
     btn('b-webview', 'アプリ内WebViewで外部ページを開く webview', 'sub') +
-    btn('b-tabbar', 'タブ移動 tabbar-nav.feedc', 'sub') +
-    btn('b-main-tab', 'メイン画面 main tabParent=0 tabSub=1', 'sub') +
     '</div>' +
 
-    '<div class="sec"><div class="sec-t">⑤ 画面を開く候補の総当たり（未確認）</div>' +
-    '<div class="desc">1つずつ押して、何の画面が開いたか（開かなければ「無反応」）を教えてね。押した記録はログに残るよ。</div>' +
-    candidates.map(function (c, i) { return btn('b-cand-' + i, c[1], 'sub'); }).join('') +
-    '</div>' +
-
-        '<div class="sec"><div class="sec-t">⑦ 遷移コマンド名の試行（ToRanking等）</div>' +
-    '<div class="desc">Web版JSで見つけたコマンド名をdeep linkとして送るよ。画面が開いたら教えてね。</div>' +
-    ['ToRanking','ToGame','ToMiniGame','ToChatList','ToNotification','ToFollowList','ToMyProfile','ToSearchResultPage'].map(function(c,i){return btn('b-to-'+i, c+' を試す', 'sub');}).join('') +
-    '</div>' +
-    '<div class="sec"><div class="sec-t">⑥ Web標準機能（ゲームで使えるか）</div>' +
-    btn('b-vibrate', '振動 vibrate', 'sub') +
+    '<div class="sec"><div class="sec-t">⑤ Web標準機能（使えたもの）</div>' +
     btn('b-beep', '音 WebAudio', 'sub') +
-    btn('b-share', '共有シート navigator.share（キャンセル可）', 'sub') +
     btn('b-clip', 'クリップボード書き込み→読み取り', 'sub') +
-    btn('b-full', '全画面表示 fullscreen', 'sub') +
-    btn('b-wake', '画面を消さない wakeLock', 'sub') +
     btn('b-photo', '写真を選ぶ（ファイル選択）', 'sub') +
     '<input type="file" id="file-in" accept="image/*" style="display:none">' +
-    btn('b-orient', '傾きセンサー許可（iOSの確認が出るかも）', 'warn') +
-    btn('b-geo', '位置情報（許可の確認が出る）', 'warn') +
-    btn('b-cam', 'カメラ／マイク（許可の確認が出る）', 'warn') +
-    btn('b-open', '外部サイトを window.open（画面が離れるかも）', 'warn') +
     '</div>';
 
   var logEl = document.getElementById('log');
   logEl.textContent = lines.join('\n');
-  log('--- ルーターテストv8 起動 ---');
+  log('--- ルーターテストv9 起動 ---');
 
   // 親（アプリ）から来るメッセージを全部記録
   window.addEventListener('message', function (e) {
@@ -413,30 +370,6 @@
       if (info && info.data) myPortrait = info.data.portrait || info.data.compress_portrait || null;
       await callSdk('room.getRoomId', sdk.room && function () { return sdk.room.getRoomId(); });
       await callSdk('room.getPublicRoomList', sdk.room && function () { return sdk.room.getPublicRoomList(); });
-      await callSdk('feed.getMyFeedList', sdk.feed && function () { return sdk.feed.getMyFeedList(); });
-      await callSdk('ai.getResult', sdk.ai && function () { return sdk.ai.getResult(); });
-
-      // 検索・AI生成は、API not found でなければ引数の形を変えて試す
-      var variants = [
-        ['search.image', sdk.search && sdk.search.image,
-          [{ keyword: '猫' }, { query: '猫' }, { prompt: '猫' }, { text: '猫' }]],
-        ['ai.generate', sdk.ai && sdk.ai.generate,
-          [{ prompt: '猫の絵' }, { text: '猫の絵' }, { content: '猫の絵' }]]
-      ];
-      for (var i = 0; i < variants.length; i++) {
-        var name = variants[i][0], fn = variants[i][1], payloads = variants[i][2];
-        if (!fn) { log(name + ': 関数なし'); continue; }
-        for (var j = 0; j < payloads.length; j++) {
-          try {
-            var res = await withTimeout(fn(payloads[j]), 8000);
-            log(name + ' ' + JSON.stringify(payloads[j]) + ': 成功 ' + shape(res));
-            break;
-          } catch (e) {
-            log(name + ' ' + JSON.stringify(payloads[j]) + ': 失敗 ' + errText(e));
-            if (/not found/i.test(errText(e))) break;
-          }
-        }
-      }
     }
 
     // 通信まわり
@@ -448,7 +381,6 @@
       } catch (e) { log(label + ': 失敗 ' + errText(e)); }
     }
     await fetchTest('fetch GitHub Pages', 'https://namnam2727.github.io/Gravity/router_test.js');
-    await fetchTest('fetch www.gravity.place プロフィール', 'https://www.gravity.place/user/1539168218');
     if (myPortrait) await fetchTest('fetch 自分のアイコン画像', myPortrait);
 
     // Web版GRAVITYのAPI（公開ページが使っている読み取り系）をゲーム内から呼べるか
@@ -521,13 +453,6 @@
     g.font = '900 64px sans-serif'; g.fillText('ルーターテスト', 360, 360);
     return c.toDataURL('image/png');
   }
-  document.getElementById('b-upload').onclick = function () {
-    var sdk = window.AgentSDK;
-    if (!sdk || !sdk.feed) { log('uploadFeed: SDKなし'); return; }
-    callSdk('feed.uploadFeed A', function () {
-      return sdk.feed.uploadFeed({ content: document.getElementById('post-text').value, image: makeTestImage() });
-    });
-  };
   document.getElementById('b-score').onclick = function () {
     try {
       window.parent.postMessage({ type: 'gameOver', score: 12345 }, '*');
@@ -574,21 +499,6 @@
       ugcGameId: '43660'
     });
   };
-  document.getElementById('b-post-img').onclick = async function () {
-    // 画像URLを色々なキー名で渡して、投稿画面に画像が付くか見る
-    if (!myPortrait && window.AgentSDK && window.AgentSDK.user) {
-      var info = await callSdk('user.getMyUserInfo(画像URL取得用)', function () { return window.AgentSDK.user.getMyUserInfo(); });
-      if (info && info.data) myPortrait = info.data.portrait || info.data.compress_portrait || null;
-    }
-    var img = myPortrait || 'https://namnam2727.github.io/Gravity/router_test.js';
-    log('makefeed画像URLテスト 画像=' + img);
-    sendToApp('makefeed', {
-      s: 'web', b: 'makefeed', text: document.getElementById('post-text').value,
-      image: img, imageUrl: img, image_url: img, images: [img], photo: img, pic: img,
-      url: 'https://www.gravity.place/share/ugcGame?id=43660',
-      ugcGameId: '43660'
-    });
-  };
   document.getElementById('b-postdetail').onclick = function () {
     sendToApp('postdetail', { feedId: '9_41721838', s: 'web', b: 'feed', qid: 147853, web_url: 'https://www.gravity.place/detail/9_41721838', text_id: '' });
   };
@@ -598,54 +508,16 @@
   document.getElementById('b-webview').onclick = function () {
     sendToApp('webview', { url: 'https://namnam2727.github.io/Gravity/RouterTest.html', webviewType: 'fullScreen', scene: 'test', web_url: 'https://www.gravity.place/', s: 'web', b: 'web' });
   };
-  function rawScheme(label, url) {
-    log('scheme送信 ' + label + ' ' + url);
-    try { window.top.location.href = url; } catch (e) { log('scheme失敗 ' + errText(e)); }
-  }
-  document.getElementById('b-tabbar').onclick = function () {
-    var x = encodeURIComponent(JSON.stringify({ selectedIndex: 1, web_url: 'https://www.gravity.place/', b: 'web', s: 'web' }));
-    rawScheme('tabbar-nav.feedc', 'slme://tabbar-nav.feedc?0_2=' + encodeURIComponent(x));
-  };
-  document.getElementById('b-main-tab').onclick = function () {
-    rawScheme('main', 'slme://gravity.creativeappnow.com/main?tabParent=0&tabSub=1');
-  };
-  candidates.forEach(function (c, i) {
-    document.getElementById('b-cand-' + i).onclick = function () {
-      sendToApp(c[0], {
-        s: 'web', b: c[0], uid: 1539168218, id: '43660', ugcGameId: '43660',
-        web_url: 'https://www.gravity.place/share/ugcGame?id=43660'
-      });
-    };
-  });
-
-
-  ['ToRanking','ToGame','ToMiniGame','ToChatList','ToNotification','ToFollowList','ToMyProfile','ToSearchResultPage'].forEach(function (c, i) {
-    document.getElementById('b-to-' + i).onclick = function () {
-      sendToApp(c, { s: 'web', b: c, uid: 1539168218, id: '43660', ugcGameId: '43660', gameId: '43660', web_url: 'https://www.gravity.place/share/ugcGame?id=43660' });
-    };
-  });
-
-  // ---------- ⑥ Web標準機能 ----------
-  document.getElementById('b-vibrate').onclick = function () {
-    try { log('vibrate 結果=' + navigator.vibrate([200, 100, 200])); }
-    catch (e) { log('vibrate 失敗 ' + errText(e)); }
-  };
+  // ---------- ⑤ Web標準機能 ----------
   document.getElementById('b-beep').onclick = function () {
     try {
       var ctx = new (window.AudioContext || window.webkitAudioContext)();
       var o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.value = 880; g.gain.value = 0.15;
       o.connect(g); g.connect(ctx.destination);
-      o.start(); o.stop(ctx.currentTime + 0.4);
+      if (ctx.resume) ctx.resume(); o.start(); o.stop(ctx.currentTime + 0.4);
       log('WebAudio 鳴らした state=' + ctx.state + ' sampleRate=' + ctx.sampleRate);
     } catch (e) { log('WebAudio 失敗 ' + errText(e)); }
-  };
-  document.getElementById('b-share').onclick = async function () {
-    if (!navigator.share) { log('navigator.share: 機能なし'); return; }
-    try {
-      await navigator.share({ title: 'ルーターテスト', text: '共有テスト', url: 'https://www.gravity.place/share/ugcGame?id=43660' });
-      log('navigator.share: 完了');
-    } catch (e) { log('navigator.share: ' + errText(e)); }
   };
   document.getElementById('b-clip').onclick = async function () {
     if (!navigator.clipboard) { log('clipboard: 機能なし'); return; }
@@ -656,61 +528,13 @@
       log('clipboard 読み取り成功: ' + t);
     } catch (e) { log('clipboard 失敗 ' + errText(e)); }
   };
-  document.getElementById('b-full').onclick = async function () {
-    try {
-      await document.documentElement.requestFullscreen();
-      log('fullscreen 成功');
-    } catch (e) { log('fullscreen 失敗 ' + errText(e)); }
-  };
-  document.getElementById('b-wake').onclick = async function () {
-    if (!navigator.wakeLock) { log('wakeLock: 機能なし'); return; }
-    try {
-      var lock = await navigator.wakeLock.request('screen');
-      log('wakeLock 成功 released=' + lock.released);
-    } catch (e) { log('wakeLock 失敗 ' + errText(e)); }
-  };
-  var fileIn = document.getElementById('file-in');
   document.getElementById('b-photo').onclick = function () { log('写真選択を開く'); fileIn.click(); };
   fileIn.onchange = function () {
     var f = fileIn.files && fileIn.files[0];
     log(f ? '写真選択できた ' + f.name + ' ' + f.type + ' ' + f.size + 'バイト' : '写真選択なし');
   };
-  document.getElementById('b-orient').onclick = async function () {
-    try {
-      if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) {
-        log('傾き許可 結果=' + await DeviceOrientationEvent.requestPermission());
-      } else log('傾き許可: 許可手続きなし（そのまま使える形）');
-      var got = false;
-      var handler = function (e) {
-        if (!got && e.alpha !== null) { got = true; log('傾き値 alpha=' + e.alpha + ' beta=' + e.beta + ' gamma=' + e.gamma); }
-      };
-      window.addEventListener('deviceorientation', handler);
-      setTimeout(function () { if (!got) log('傾き値: 3秒待っても来なかった'); }, 3000);
-    } catch (e) { log('傾き 失敗 ' + errText(e)); }
-  };
-  document.getElementById('b-geo').onclick = function () {
-    if (!navigator.geolocation) { log('位置情報: 機能なし'); return; }
-    navigator.geolocation.getCurrentPosition(
-      function (p) { log('位置情報 成功 精度=' + Math.round(p.coords.accuracy) + 'm（座標は伏せる）'); },
-      function (e) { log('位置情報 失敗 code=' + e.code + ' ' + e.message); },
-      { timeout: 10000 }
-    );
-  };
-  document.getElementById('b-cam').onclick = async function () {
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { log('カメラ/マイク: 機能なし'); return; }
-    try {
-      var stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      log('カメラ/マイク 成功 tracks=' + stream.getTracks().map(function (t) { return t.kind; }).join(','));
-      stream.getTracks().forEach(function (t) { t.stop(); });
-      log('カメラ/マイク すぐ停止した');
-    } catch (e) { log('カメラ/マイク 失敗 ' + errText(e)); }
-  };
-  document.getElementById('b-open').onclick = function () {
-    log('window.open を試す');
-    var w = window.open('https://example.com/', '_blank');
-    log('window.open 結果=' + (w ? '開いた' : 'null（ブロック）'));
-  };
-})();
+}
+)();
 
 </script>
 </body>
