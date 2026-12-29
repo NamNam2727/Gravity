@@ -10,7 +10,7 @@
 <div id="app"></div>
 <script>
 // ==========================================
-// router_test.js v6 (2026-12-29)
+// router_test.js v7 (2026-12-29)
 // GRAVITYで何ができるか総当たり調査用。
 // RouterTest.html から読み込まれる本体。更新はこのファイルの差し替えのみ。
 // 使い方: ①「安全な一括テスト」を押す ②結果をコピーしてチャットへ貼る
@@ -123,7 +123,7 @@
   ];
 
   app.innerHTML =
-    '<h1>ルーターテスト v6</h1>' +
+    '<h1>ルーターテスト v7</h1>' +
 
     '<div class="sec"><div class="sec-t">① まずこれ（安全な一括テスト）</div>' +
     '<div class="desc">環境情報・SDKの全API（読み取り系）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。AI生成だけ、もし使えたら実際に生成が始まる可能性がある。</div>' +
@@ -132,6 +132,7 @@
     btn('b-clear', 'ログを消す', 'sub') +
     btn('b-marker-clear', '保存マーカーを消す（再起動テストのやり直し用）', 'sub') +
     btn('b-proxy', 'Cloudflare中継でWeb API取得（自分のプロフィール＋検索）', 'sub') +
+    btn('b-feed-popup', 'ポップアップで投稿一覧（新着／人気／クリエイター）', 'sub') +
     '<div id="log"></div></div>' +
 
     '<div class="sec"><div class="sec-t">② 保存がアプリ再起動で残るか</div>' +
@@ -182,7 +183,7 @@
 
   var logEl = document.getElementById('log');
   logEl.textContent = lines.join('\n');
-  log('--- ルーターテストv6 起動 ---');
+  log('--- ルーターテストv7 起動 ---');
 
   // 親（アプリ）から来るメッセージを全部記録
   window.addEventListener('message', function (e) {
@@ -316,6 +317,77 @@
         log('中継 ' + tests[i][0] + ': HTTP ' + r.status + ' ' + shape(j));
       } catch (e) { log('中継 ' + tests[i][0] + ': 失敗 ' + errText(e)); }
     }
+  };
+
+  
+  // ---------- 投稿一覧ポップアップ ----------
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  document.getElementById('b-feed-popup').onclick = async function () {
+    var old = document.getElementById('feed-popup'); if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = 'feed-popup';
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+    box.innerHTML =
+      '<div style="background:#16213e;color:#ededed;width:100%;max-width:460px;max-height:86vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden">' +
+      '<div style="display:flex;align-items:center;gap:8px;padding:12px">' +
+      '<input id="fp-word" value="ゲーム" style="flex:1;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:15px">' +
+      '<button id="fp-search" style="padding:10px 14px;border:none;border-radius:8px;background:#e94560;color:#fff;font-weight:bold">検索</button>' +
+      '<button id="fp-close" style="padding:10px 12px;border:none;border-radius:8px;background:#0f3460;color:#fff">閉じる</button></div>' +
+      '<div style="display:flex;gap:6px;padding:0 12px 10px">' +
+      ['new:新着投稿', 'hot:人気投稿', 'creators:クリエイター'].map(function (t) {
+        var k = t.split(':')[0];
+        return '<button data-tab="' + k + '" class="fp-tab" style="flex:1;padding:9px;border:none;border-radius:8px;background:#0f3460;color:#fff;font-weight:bold">' + t.split(':')[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div id="fp-body" style="overflow-y:auto;padding:0 12px 16px;font-size:13px;line-height:1.5">読み込み中…</div></div>';
+    document.body.appendChild(box);
+    var data = null, tab = 'new';
+    function feedCard(item) {
+      var f = item.content_feed || item, u = f.user || {};
+      var when = f.time ? new Date(f.time * 1000).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      return '<div style="background:#0f172a;border:1px solid #1e3a5f;border-radius:10px;padding:10px;margin-bottom:8px">' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
+        (u.portrait ? '<img src="' + esc(u.portrait) + '" style="width:32px;height:32px;border-radius:50%;object-fit:cover">' : '') +
+        '<b>' + esc(u.name || '名無し') + '</b><span style="color:#8aa;font-size:11px">' + esc(when) + '</span></div>' +
+        (f.title ? '<div style="font-weight:bold">' + esc(f.title) + '</div>' : '') +
+        '<div style="white-space:pre-wrap;word-break:break-word">' + esc((f.desc || '').slice(0, 200)) + '</div>' +
+        '<div style="color:#9db4d8;font-size:12px;margin-top:6px">♥ ' + (f.vote_count || 0) + '　💬 ' + (f.comment_count || 0) + (f.tags && f.tags.length ? '　#' + f.tags.map(esc).join(' #') : '') + '</div></div>';
+    }
+    function creatorCard(u) {
+      return '<div style="background:#0f172a;border:1px solid #1e3a5f;border-radius:10px;padding:10px;margin-bottom:8px;display:flex;gap:10px">' +
+        (u.portrait ? '<img src="' + esc(u.portrait) + '" style="width:48px;height:48px;border-radius:50%;object-fit:cover">' : '') +
+        '<div style="flex:1;min-width:0"><b>' + esc(u.name || '名無し') + '</b>' +
+        '<div style="color:#9db4d8;font-size:12px">フォロワー ' + (u.fans_count || 0) + '　投稿 ' + (u.feed_count || 0) + '</div>' +
+        '<div style="white-space:pre-wrap;word-break:break-word;color:#ccc">' + esc((u.profile || '').slice(0, 120)) + '</div></div></div>';
+    }
+    function render() {
+      box.querySelectorAll('.fp-tab').forEach(function (b) { b.style.background = b.dataset.tab === tab ? '#e94560' : '#0f3460'; });
+      var body = document.getElementById('fp-body');
+      if (!data) { body.textContent = '読み込み中…'; return; }
+      var list = tab === 'new' ? (data.new_feed_list || []) : tab === 'hot' ? (data.hot_feed_list || []) : (data.creators || []);
+      if (!list.length) { body.textContent = '何もなかったよ'; return; }
+      body.innerHTML = list.map(tab === 'creators' ? creatorCard : feedCard).join('');
+    }
+    async function load() {
+      data = null; render();
+      var word = document.getElementById('fp-word').value.trim() || 'ゲーム';
+      try {
+        var url = 'https://game-save-api.namnam2727.workers.dev/gravity?path=/gravity/h5/feed/searchFeedByWord&s=0&v=13.9&word=' + encodeURIComponent(word) + '&w=402&new_last_id=&hot_last_id=';
+        var j = await (await fetch(url)).json();
+        if (j.errno !== 0) throw new Error(j.errmsg || ('errno ' + j.errno));
+        data = j.data;
+        log('投稿一覧ポップアップ取得成功 word=' + word + ' 新着' + (data.new_feed_list || []).length + ' 人気' + (data.hot_feed_list || []).length + ' クリエイター' + (data.creators || []).length);
+      } catch (e) {
+        document.getElementById('fp-body').textContent = '取得に失敗したよ: ' + errText(e);
+        log('投稿一覧ポップアップ失敗 ' + errText(e));
+        return;
+      }
+      render();
+    }
+    box.querySelectorAll('.fp-tab').forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; render(); }; });
+    document.getElementById('fp-close').onclick = function () { box.remove(); };
+    document.getElementById('fp-search').onclick = load;
+    box.onclick = function (e) { if (e.target === box) box.remove(); };
+    load();
   };
 
   document.getElementById('b-bulk').onclick = async function () {
