@@ -114,7 +114,7 @@
     g.fillText('ルーターテスト', 360, 320);
     g.font = '700 40px sans-serif';
     g.fillText('画像投稿テスト中', 360, 400);
-    return c.toDataURL('image/jpeg', 0.85);
+    return c.toDataURL('image/png');
   }
   function tryUpload(label, makePayload) {
     if (!(window.AgentSDK && window.AgentSDK.feed && window.AgentSDK.feed.uploadFeed)) {
