@@ -1,5 +1,5 @@
 // ==========================================
-// router_test.js v4 (2026-12-29)
+// router_test.js v5 (2026-12-29)
 // GRAVITYで何ができるか総当たり調査用。
 // RouterTest.html から読み込まれる本体。更新はこのファイルの差し替えのみ。
 // 使い方: ①「安全な一括テスト」を押す ②結果をコピーしてチャットへ貼る
@@ -112,7 +112,7 @@
   ];
 
   app.innerHTML =
-    '<h1>ルーターテスト v4</h1>' +
+    '<h1>ルーターテスト v5</h1>' +
 
     '<div class="sec"><div class="sec-t">① まずこれ（安全な一括テスト）</div>' +
     '<div class="desc">環境情報・SDKの全API（読み取り系）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。AI生成だけ、もし使えたら実際に生成が始まる可能性がある。</div>' +
@@ -120,6 +120,7 @@
     btn('b-copy', '📋 結果ログをコピー（チャットへ貼ってね）', 'sub') +
     btn('b-clear', 'ログを消す', 'sub') +
     btn('b-marker-clear', '保存マーカーを消す（再起動テストのやり直し用）', 'sub') +
+    btn('b-proxy', 'Cloudflare中継でWeb API取得（自分のプロフィール＋検索）', 'sub') +
     '<div id="log"></div></div>' +
 
     '<div class="sec"><div class="sec-t">② 保存がアプリ再起動で残るか</div>' +
@@ -170,7 +171,7 @@
 
   var logEl = document.getElementById('log');
   logEl.textContent = lines.join('\n');
-  log('--- ルーターテストv4 起動 ---');
+  log('--- ルーターテストv5 起動 ---');
 
   // 親（アプリ）から来るメッセージを全部記録
   window.addEventListener('message', function (e) {
@@ -289,6 +290,21 @@
     try { indexedDB.deleteDatabase('rt_test'); } catch (e) {}
     try { if (window.caches) await caches.delete('rt-test'); } catch (e) {}
     log('保存マーカーを消したよ。ゲームを開き直すと新規書き込みされる');
+  };
+
+  document.getElementById('b-proxy').onclick = async function () {
+    var base = 'https://game-save-api.namnam2727.workers.dev/gravity?path=';
+    var tests = [
+      ['userInfoCenter', '/gravity/h5/user/userInfoCenter&a=1539168218'],
+      ['searchFeedByWord', '/gravity/h5/feed/searchFeedByWord&keyword=' + encodeURIComponent('ゲーム') + '&v=13.9']
+    ];
+    for (var i = 0; i < tests.length; i++) {
+      try {
+        var r = await fetch(base + tests[i][1]);
+        var j = await r.json();
+        log('中継 ' + tests[i][0] + ': HTTP ' + r.status + ' ' + shape(j));
+      } catch (e) { log('中継 ' + tests[i][0] + ': 失敗 ' + errText(e)); }
+    }
   };
 
   document.getElementById('b-bulk').onclick = async function () {
