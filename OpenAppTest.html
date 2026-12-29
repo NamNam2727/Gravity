@@ -1,12 +1,16 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>アプリ誘導テスト</title>
-<style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:20px}a{display:block;background:#16406e;color:#fff;padding:18px;margin:14px 0;border-radius:12px;text-decoration:none;font-size:18px}</style></head><body>
-<h2>GRAVITYアプリ誘導テスト</h2>
-<p>Safariなどアプリ外のブラウザで開いて、1つずつタップしてね。</p>
-<a id="a1" href="#">① 投稿画面へ（makefeed）</a>
-<a id="a2" href="https://www.gravity.place/user/1539168218">② プロフィールページ（比較用）</a>
-<a id="a3" href="#">③ 投稿画面へ（テキスト入り）</a>
+<style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:20px}a{display:block;background:#16406e;color:#fff;padding:18px;margin:14px 0;border-radius:12px;text-decoration:none;font-size:17px}</style></head><body>
+<h2>ゲームID付き投稿テスト</h2>
+<p>1つタップして投稿画面がどうなるか見てね。投稿したら教えて。</p>
+<a id="a1" href="#">① game_id付き</a>
+<a id="a2" href="#">② game_info付き</a>
+<a id="a3" href="#">③ ugc_game_id付き</a>
+<a id="a4" href="#">④ 通常（比較用）</a>
 <script>
 function deep(cmd,obj){var inner=cmd+'?0='+encodeURIComponent(JSON.stringify(obj));return 'slme://internal?type=5&ani=1&url='+encodeURIComponent(inner);}
-document.getElementById('a1').href=deep('makefeed',{s:'web',b:'makefeed',text:'12345678 #AIゲーム制作のテストのためのハッシュタグ'});
-document.getElementById('a3').href=deep('makefeed',{s:'web',b:'makefeed',text:'外部ブラウザからの投稿テストだよ'});
+var tag='#AIゲーム制作のテストのためのハッシュタグ';
+document.getElementById('a1').href=deep('makefeed',{s:'web',b:'makefeed',text:'game_idテスト '+tag,game_id:46714});
+document.getElementById('a2').href=deep('makefeed',{s:'web',b:'makefeed',text:'game_infoテスト '+tag,game_info:{game_id:46714}});
+document.getElementById('a3').href=deep('makefeed',{s:'web',b:'makefeed',text:'ugc_game_idテスト '+tag,ugc_game_id:46714});
+document.getElementById('a4').href=deep('makefeed',{s:'web',b:'makefeed',text:'通常テスト '+tag});
 </script></body></html>
