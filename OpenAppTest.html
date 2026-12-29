@@ -1,17 +1,19 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android誘導テスト</title>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android誘導テスト2</title>
 <style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:20px}a{display:block;background:#16406e;color:#fff;padding:18px;margin:14px 0;border-radius:12px;text-decoration:none;font-size:17px}</style></head><body>
-<h2>Androidアプリ誘導テスト</h2>
-<p>AndroidのChromeで開いて、1つずつタップしてね。アプリが開いたら教えて。</p>
-<a id="a1" href="#">① intent形式で投稿画面へ</a>
-<a id="a2" href="slme://gravity.creativeappnow.com/main?tabParent=0&tabSub=1">② Android形式メイン画面</a>
-<a id="a3" href="#">③ intent形式メイン画面</a>
-<a id="a4" href="https://www.gravity.place/user/1539168218">④ プロフィールページ（比較用）</a>
-<a id="a5" href="#">⑤ slme形式で投稿画面へ（iPhoneで動いた形）</a>
+<h2>Android誘導テスト2（文字入り）</h2>
+<p>AndroidのChromeで開いて、1つずつタップしてね。投稿画面に文字が入ったら教えて。</p>
+<a id="a1" href="#">① main＋text</a>
+<a id="a2" href="#">② makefeed＋text</a>
+<a id="a3" href="#">③ main＋0=JSON</a>
+<a id="a4" href="#">④ internal＋url（intent）</a>
+<a id="a5" href="#">⑤ mainだけ（前回③と同じ・比較用）</a>
 <script>
-function deep(cmd,obj){var inner=cmd+'?0='+encodeURIComponent(JSON.stringify(obj));return 'slme://internal?type=5&ani=1&url='+encodeURIComponent(inner);}
+var pkg='#Intent;scheme=slme;package=anonymous.sns.community.gravity;end';
 var text='Android誘導テスト #AIゲーム制作のテストのためのハッシュタグ';
-var slme=deep('makefeed',{s:'web',b:'makefeed',text:text});
-document.getElementById('a5').href=slme;
-document.getElementById('a1').href='intent://internal?type=5&ani=1&url='+encodeURIComponent('makefeed?0='+encodeURIComponent(JSON.stringify({s:'web',b:'makefeed',text:text})))+'#Intent;scheme=slme;package=anonymous.sns.community.gravity;end';
-document.getElementById('a3').href='intent://gravity.creativeappnow.com/main?tabParent=0&tabSub=1#Intent;scheme=slme;package=anonymous.sns.community.gravity;end';
+document.getElementById('a1').href='intent://gravity.creativeappnow.com/main?tabParent=0&tabSub=1&text='+encodeURIComponent(text)+pkg;
+document.getElementById('a2').href='intent://gravity.creativeappnow.com/makefeed?text='+encodeURIComponent(text)+pkg;
+document.getElementById('a3').href='intent://gravity.creativeappnow.com/main?0='+encodeURIComponent(JSON.stringify({s:'web',b:'makefeed',text:text}))+pkg;
+var inner='makefeed?0='+encodeURIComponent(JSON.stringify({s:'web',b:'makefeed',text:text}));
+document.getElementById('a4').href='intent://internal?type=5&ani=1&url='+encodeURIComponent(inner)+pkg;
+document.getElementById('a5').href='intent://gravity.creativeappnow.com/main?tabParent=0&tabSub=1'+pkg;
 </script></body></html>
