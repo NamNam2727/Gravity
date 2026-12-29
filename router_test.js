@@ -1,5 +1,5 @@
 // ==========================================
-// router_test.js v10 (2026-12-29)
+// router_test.js v11 (2026-12-29)
 // GRAVITYで何ができるか総当たり調査用。
 // RouterTest.html から読み込まれる本体。更新はこのファイルの差し替えのみ。
 // 使い方: ①「安全な一括テスト」を押す ②結果をコピーしてチャットへ貼る
@@ -90,7 +90,7 @@
     return '<button class="btn ' + (cls || '') + '" id="' + id + '">' + label + '</button>';
   }
   app.innerHTML =
-    '<h1>ルーターテスト v10</h1>' +
+    '<h1>ルーターテスト v11</h1>' +
 
     '<div class="sec"><div class="sec-t">① まずこれ（安全な一括テスト）</div>' +
     '<div class="desc">環境情報・使えたSDK API（ユーザー情報・ルーム一覧）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。</div>' +
@@ -123,6 +123,7 @@
     btn('b-staractivity', '星イベント staractivity（Web版JSで発見）', 'sub') +
     btn('b-webview', 'アプリ内WebViewで外部ページを開く webview', 'sub') +
     btn('b-tabbar', 'タブ移動 tabbar-nav.feedc（動くけどゲームは閉じる）', 'sub') +
+    btn('b-main-tab', 'メイン画面 main tabParent=0 tabSub=1（要再確認）', 'sub') +
     '</div>' +
 
     '<div class="sec"><div class="sec-t">⑤ Web標準機能（使えたもの）</div>' +
@@ -134,7 +135,7 @@
 
   var logEl = document.getElementById('log');
   logEl.textContent = lines.join('\n');
-  log('--- ルーターテストv10 起動 ---');
+  log('--- ルーターテストv11 起動 ---');
 
   // 親（アプリ）から来るメッセージを全部記録
   window.addEventListener('message', function (e) {
@@ -503,6 +504,12 @@
     var x = encodeURIComponent(JSON.stringify({ selectedIndex: 1, web_url: 'https://www.gravity.place/', b: 'web', s: 'web' }));
     var url = 'slme://tabbar-nav.feedc?0_2=' + encodeURIComponent(x);
     log('scheme送信 tabbar-nav.feedc ' + url);
+    try { window.top.location.href = url; } catch (e) { log('scheme失敗 ' + errText(e)); }
+  };
+
+  document.getElementById('b-main-tab').onclick = function () {
+    var url = 'slme://gravity.creativeappnow.com/main?tabParent=0&tabSub=1';
+    log('scheme送信 main ' + url);
     try { window.top.location.href = url; } catch (e) { log('scheme失敗 ' + errText(e)); }
   };
   // ---------- ⑤ Web標準機能 ----------
