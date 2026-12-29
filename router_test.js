@@ -1,5 +1,5 @@
 // ==========================================
-// router_test.js v2 (2026-12-29)
+// router_test.js v3 (2026-12-29)
 // GRAVITYで何ができるか総当たり調査用。
 // RouterTest.html から読み込まれる本体。更新はこのファイルの差し替えのみ。
 // 使い方: ①「安全な一括テスト」を押す ②結果をコピーしてチャットへ貼る
@@ -112,7 +112,7 @@
   ];
 
   app.innerHTML =
-    '<h1>ルーターテスト v2</h1>' +
+    '<h1>ルーターテスト v3</h1>' +
 
     '<div class="sec"><div class="sec-t">① まずこれ（安全な一括テスト）</div>' +
     '<div class="desc">環境情報・SDKの全API（読み取り系）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。AI生成だけ、もし使えたら実際に生成が始まる可能性がある。</div>' +
@@ -140,6 +140,11 @@
     '<textarea id="post-text">ルーターテストからの投稿だよ</textarea>' +
     btn('b-post-text', 'テキスト投稿画面へシェア', 'sub') +
     btn('b-post-img', '投稿画面へ画像URL付きでシェア（付くか試す）', 'sub') +
+    btn('b-postdetail', '投稿詳細 postdetail（Web版JSで発見）', 'sub') +
+    btn('b-staractivity', '星イベント staractivity（Web版JSで発見）', 'sub') +
+    btn('b-webview', 'アプリ内WebViewで外部ページを開く webview', 'sub') +
+    btn('b-tabbar', 'タブ移動 tabbar-nav.feedc', 'sub') +
+    btn('b-main-tab', 'メイン画面 main tabParent=0 tabSub=1', 'sub') +
     '</div>' +
 
     '<div class="sec"><div class="sec-t">⑤ 画面を開く候補の総当たり（未確認）</div>' +
@@ -164,7 +169,7 @@
 
   var logEl = document.getElementById('log');
   logEl.textContent = lines.join('\n');
-  log('--- ルーターテストv2 起動 ---');
+  log('--- ルーターテストv3 起動 ---');
 
   // 親（アプリ）から来るメッセージを全部記録
   window.addEventListener('message', function (e) {
@@ -328,6 +333,20 @@
     await fetchTest('fetch www.gravity.place プロフィール', 'https://www.gravity.place/user/1539168218');
     if (myPortrait) await fetchTest('fetch 自分のアイコン画像', myPortrait);
 
+    // Web版GRAVITYのAPI（公開ページが使っている読み取り系）をゲーム内から呼べるか
+    var apiTests = [
+      ['userInfoCenter', '/gravity/h5/user/userInfoCenter?a=1539168218'],
+      ['personalFeedList', '/gravity/h5/user/personalFeedList?a=1539168218&v=13.9'],
+      ['feedDetailV2', '/gravity/h5/feed/feedDetailV2?v=13.9&b=9_41721838'],
+      ['starDetail', '/gravity/web/star/detail?star_id=17638'],
+      ['questionList', '/gravity/web/question/listByPage?page=1&page_size=5&tab=0'],
+      ['searchFeedByWord', '/gravity/h5/feed/searchFeedByWord?s=0&v=13.9&word=' + encodeURIComponent('猫') + '&w=' + window.innerWidth]
+    ];
+    for (var ai = 0; ai < apiTests.length; ai++) {
+      await fetchTest('WebAPI api.gravity.place ' + apiTests[ai][0], 'https://api.gravity.place' + apiTests[ai][1]);
+      await fetchTest('WebAPI www.gravity.place ' + apiTests[ai][0], 'https://www.gravity.place' + apiTests[ai][1]);
+    }
+
     log('===== 一括テスト終了。結果をコピーして貼ってね =====');
   };
 
@@ -451,6 +470,26 @@
       url: 'https://www.gravity.place/share/ugcGame?id=43660',
       ugcGameId: '43660'
     });
+  };
+  document.getElementById('b-postdetail').onclick = function () {
+    sendToApp('postdetail', { feedId: '9_41721838', s: 'web', b: 'feed', qid: 147853, web_url: 'https://www.gravity.place/detail/9_41721838', text_id: '' });
+  };
+  document.getElementById('b-staractivity').onclick = function () {
+    sendToApp('staractivity', { starId: '17638', s: 'web', b: 'star', starActivityId: '0', web_url: 'https://www.gravity.place/star/17638' });
+  };
+  document.getElementById('b-webview').onclick = function () {
+    sendToApp('webview', { url: 'https://namnam2727.github.io/Gravity/RouterTest.html', webviewType: 'fullScreen', scene: 'test', web_url: 'https://www.gravity.place/', s: 'web', b: 'web' });
+  };
+  function rawScheme(label, url) {
+    log('scheme送信 ' + label + ' ' + url);
+    try { window.top.location.href = url; } catch (e) { log('scheme失敗 ' + errText(e)); }
+  }
+  document.getElementById('b-tabbar').onclick = function () {
+    var x = encodeURIComponent(JSON.stringify({ selectedIndex: 1, web_url: 'https://www.gravity.place/', b: 'web', s: 'web' }));
+    rawScheme('tabbar-nav.feedc', 'slme://tabbar-nav.feedc?0_2=' + encodeURIComponent(x));
+  };
+  document.getElementById('b-main-tab').onclick = function () {
+    rawScheme('main', 'slme://gravity.creativeappnow.com/main?tabParent=0&tabSub=1');
   };
   candidates.forEach(function (c, i) {
     document.getElementById('b-cand-' + i).onclick = function () {
