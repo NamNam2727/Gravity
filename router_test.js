@@ -1,5 +1,5 @@
 // ==========================================
-// router_test.js v5 (2026-12-29)
+// router_test.js v6 (2026-12-29)
 // GRAVITYで何ができるか総当たり調査用。
 // RouterTest.html から読み込まれる本体。更新はこのファイルの差し替えのみ。
 // 使い方: ①「安全な一括テスト」を押す ②結果をコピーしてチャットへ貼る
@@ -112,7 +112,7 @@
   ];
 
   app.innerHTML =
-    '<h1>ルーターテスト v5</h1>' +
+    '<h1>ルーターテスト v6</h1>' +
 
     '<div class="sec"><div class="sec-t">① まずこれ（安全な一括テスト）</div>' +
     '<div class="desc">環境情報・SDKの全API（読み取り系）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。AI生成だけ、もし使えたら実際に生成が始まる可能性がある。</div>' +
@@ -171,7 +171,7 @@
 
   var logEl = document.getElementById('log');
   logEl.textContent = lines.join('\n');
-  log('--- ルーターテストv5 起動 ---');
+  log('--- ルーターテストv6 起動 ---');
 
   // 親（アプリ）から来るメッセージを全部記録
   window.addEventListener('message', function (e) {
@@ -296,7 +296,7 @@
     var base = 'https://game-save-api.namnam2727.workers.dev/gravity?path=';
     var tests = [
       ['userInfoCenter', '/gravity/h5/user/userInfoCenter&a=1539168218'],
-      ['searchFeedByWord', '/gravity/h5/feed/searchFeedByWord&keyword=' + encodeURIComponent('ゲーム') + '&v=13.9']
+      ['searchFeedByWord', '/gravity/h5/feed/searchFeedByWord&s=0&v=13.9&word=' + encodeURIComponent('ゲーム') + '&w=402&new_last_id=&hot_last_id=']
     ];
     for (var i = 0; i < tests.length; i++) {
       try {
