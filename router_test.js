@@ -90,7 +90,7 @@
     return '<button class="btn ' + (cls || '') + '" id="' + id + '">' + label + '</button>';
   }
   app.innerHTML =
-    '<h1>ルーターテスト v12</h1>' +
+    '<h1>ルーターテスト v13</h1>' +
 
     '<div class="sec"><div class="sec-t">① まずこれ（安全な一括テスト）</div>' +
     '<div class="desc">環境情報・使えたSDK API（ユーザー情報・ルーム一覧）・通信・保存の即時確認をまとめて調べるよ。投稿や部屋作成はしない。</div>' +
@@ -129,6 +129,11 @@
     btn('b-beep', '音 WebAudio', 'sub') +
     btn('b-clip', 'クリップボード書き込み→読み取り', 'sub') +
     btn('b-photo', '写真を選ぶ（ファイル選択）', 'sub') +
+    '</div>' +
+
+    '<div class="sec"><div class="sec-t">⑥ SDK 1.0.15の新API（未確認）</div>' +
+    '<div class="desc">運営ゲーム「おみくじ」が使っていた新しいSDKの保存・ランキング等が、UGCゲームでも使えるか調べるよ。</div>' +
+    btn('b-sdk15', 'SDK1.0.15新APIテスト（storage/activity/checkin）', 'warn') +
     '<input type="file" id="file-in" accept="image/*" style="display:none">' +
     '</div>';
 
@@ -409,6 +414,34 @@
     lines = [];
     try { localStorage.removeItem('rt_log'); } catch (e) {}
     log('ログを消したよ');
+  };
+
+
+  // ---------- ⑥ SDK 1.0.15 ----------
+  document.getElementById('b-sdk15').onclick = async function () {
+    log('--- SDK1.0.15テスト開始 ---');
+    await new Promise(function (resolve) {
+      var sc = document.createElement('script');
+      sc.src = 'https://cdn.gravity.place/fe/sdk/index-1.0.15.min.js';
+      sc.onload = function () { log('SDK1.0.15読み込み成功'); resolve(); };
+      sc.onerror = function () { log('SDK1.0.15読み込み失敗'); resolve(); };
+      document.head.appendChild(sc);
+    });
+    var sdk = window.AgentSDK;
+    if (!sdk) { log('AgentSDKなし'); return; }
+    log('AgentSDKの中身 ' + Object.keys(sdk).join(','));
+    if (sdk.storage) {
+      await callSdk('storage.setItemWithKey', function () { return sdk.storage.setItemWithKey({ key: 'rt_sdk15', value: 'test-' + Date.now() }); });
+      await callSdk('storage.getItemWithKey', function () { return sdk.storage.getItemWithKey({ key: 'rt_sdk15' }); });
+    }
+    if (sdk.activity) {
+      await callSdk('activity.getRankList', function () { return sdk.activity.getRankList({}); });
+      await callSdk('activity.getResult', function () { return sdk.activity.getResult({}); });
+    }
+    if (sdk.checkin) {
+      await callSdk('checkin.getOverview', function () { return sdk.checkin.getOverview(); });
+    }
+    log('--- SDK1.0.15テスト終了 ---');
   };
 
   // ---------- ③ 個別SDK ----------
