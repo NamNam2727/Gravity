@@ -1,22 +1,11 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android誘導テスト3</title>
-<style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:20px}a{display:block;background:#16406e;color:#fff;padding:18px;margin:14px 0;border-radius:12px;text-decoration:none;font-size:17px}</style></head><body>
-<h2>Android誘導テスト3（投稿画面さがし）</h2>
-<p>AndroidのChromeで開いて、1つずつタップしてね。投稿画面（文字を書く画面）が出たら教えて。</p>
-<a id="a1" href="#">① /makefeed</a>
-<a id="a2" href="#">② /makefeed＋text</a>
-<a id="a3" href="#">③ /post</a>
-<a id="a4" href="#">④ /publish</a>
-<a id="a5" href="#">⑤ /internal makefeed</a>
-<a id="a6" href="#">⑥ /main tabParent=1 tabSub=0</a>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android誘導テスト4</title>
+<style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:20px}a{display:block;background:#16406e;color:#fff;padding:16px;margin:12px 0;border-radius:12px;text-decoration:none;font-size:16px}</style></head><body>
+<h2>Android誘導テスト4（＋ボタンさがし）</h2>
+<p>1つずつタップしてね。投稿画面が出たら教えて。</p>
+<div id="list"></div>
 <script>
 var pkg='#Intent;scheme=slme;package=anonymous.sns.community.gravity;end';
-var text='Android誘導テスト #AIゲーム制作のテストのためのハッシュタグ';
-function it(path){return 'intent://gravity.creativeappnow.com'+path+pkg;}
-document.getElementById('a1').href=it('/makefeed');
-document.getElementById('a2').href=it('/makefeed?text='+encodeURIComponent(text));
-document.getElementById('a3').href=it('/post');
-document.getElementById('a4').href=it('/publish');
-var inner='makefeed?0='+encodeURIComponent(JSON.stringify({s:'web',b:'makefeed',text:text}));
-document.getElementById('a5').href='intent://internal?type=5&ani=1&url='+encodeURIComponent(inner)+pkg;
-document.getElementById('a6').href=it('/main?tabParent=1&tabSub=0');
+var paths=['/createFeed','/makeFeed','/feedCreate','/newFeed','/compose','/editor','/writeFeed','/feedEditor','/create','/main?tabParent=2&tabSub=0','/main?tabParent=0&tabSub=2','/main?tabParent=4&tabSub=0'];
+var list=document.getElementById('list');
+paths.forEach(function(p,i){var a=document.createElement('a');a.textContent=(i+1)+'. '+p;a.href='intent://gravity.creativeappnow.com'+p+pkg;list.appendChild(a);});
 </script></body></html>
