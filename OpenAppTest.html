@@ -1,11 +1,12 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android誘導テスト4</title>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android誘導テスト5</title>
 <style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:20px}a{display:block;background:#16406e;color:#fff;padding:16px;margin:12px 0;border-radius:12px;text-decoration:none;font-size:16px}</style></head><body>
-<h2>Android誘導テスト4（＋ボタンさがし）</h2>
+<h2>Android誘導テスト5（タブ番号さがし）</h2>
 <p>1つずつタップしてね。投稿画面が出たら教えて。</p>
 <div id="list"></div>
 <script>
 var pkg='#Intent;scheme=slme;package=anonymous.sns.community.gravity;end';
-var paths=['/createFeed','/makeFeed','/feedCreate','/newFeed','/compose','/editor','/writeFeed','/feedEditor','/create','/main?tabParent=2&tabSub=0','/main?tabParent=0&tabSub=2','/main?tabParent=4&tabSub=0'];
+var paths=[];
+[0,1,2,3,4,5,6].forEach(function(p){[0,1,2,3].forEach(function(s){paths.push('/main?tabParent='+p+'&tabSub='+s);});});
 var list=document.getElementById('list');
 paths.forEach(function(p,i){var a=document.createElement('a');a.textContent=(i+1)+'. '+p;a.href='intent://gravity.creativeappnow.com'+p+pkg;list.appendChild(a);});
 </script></body></html>
