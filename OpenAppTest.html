@@ -1,12 +1,14 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android誘導テスト5</title>
-<style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:20px}a{display:block;background:#16406e;color:#fff;padding:16px;margin:12px 0;border-radius:12px;text-decoration:none;font-size:16px}</style></head><body>
-<h2>Android誘導テスト5（タブ番号さがし）</h2>
-<p>1つずつタップしてね。投稿画面が出たら教えて。</p>
-<div id="list"></div>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>シェアページ誘導テスト</title>
+<style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:20px}a,button{display:block;width:100%;box-sizing:border-box;background:#16406e;color:#fff;padding:18px;margin:14px 0;border-radius:12px;text-decoration:none;font-size:17px;border:0;text-align:left}</style></head><body>
+<h2>シェアページ誘導テスト</h2>
+<p>対象：https://www.gravity.place/share/ugcGame?id=44315</p>
+<button id="b1">① 新しいウィンドウで開く（window.open）</button>
+<a href="https://www.gravity.place/share/ugcGame?id=44315" target="_blank" rel="noopener">② リンクで開く（target=_blank）</a>
+<button id="b3">③ webviewで開く（deep link）</button>
+<a href="https://www.gravity.place/share/ugcGame?id=44315">④ そのまま開く（同じ画面）</a>
 <script>
-var pkg='#Intent;scheme=slme;package=anonymous.sns.community.gravity;end';
-var paths=[];
-[0,1,2,3,4,5,6].forEach(function(p){[0,1,2,3].forEach(function(s){paths.push('/main?tabParent='+p+'&tabSub='+s);});});
-var list=document.getElementById('list');
-paths.forEach(function(p,i){var a=document.createElement('a');a.textContent=(i+1)+'. '+p;a.href='intent://gravity.creativeappnow.com'+p+pkg;list.appendChild(a);});
+var url='https://www.gravity.place/share/ugcGame?id=44315';
+document.getElementById('b1').onclick=function(){window.open(url,'_blank');};
+function deep(cmd,obj){var inner=cmd+'?0='+encodeURIComponent(JSON.stringify(obj));return 'slme://internal?type=5&ani=1&url='+encodeURIComponent(inner);}
+document.getElementById('b3').onclick=function(){location.href=deep('webview',{url:url,webviewType:'fullScreen',scene:'share',web_url:url,s:'web',b:'webview'});};
 </script></body></html>
