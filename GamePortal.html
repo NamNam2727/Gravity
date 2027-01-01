@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ゲーム一覧</title>
+<style>body{font-family:sans-serif;background:#101a2e;color:#eef;padding:16px}h2{margin:4px 0 12px}button{display:block;width:100%;box-sizing:border-box;background:#16406e;color:#fff;padding:16px;margin:10px 0;border-radius:12px;font-size:17px;border:0;text-align:left}button:active{background:#1f5a99}.note{color:#a9c;font-size:13px}</style></head><body>
+<h2>🎮 ゲーム一覧</h2>
+<p class="note">タップするとゲームが開くよ（ランキングも連動）</p>
+<div id="list"></div>
+<script>
+var games=[
+["最後のエレベーター",46503],["ドンキーロボ",46369],["もちもちドロップ",46296],["ぶつからずに避けて！",46262],["くねくねバトル Online",46114],["階段を架けろ！",45853],["ブロックをハジキ出せ！",45626],["画像送ったよ！",45595],["バランスを崩すな！",45543],["ゆらゆらアート",45367],["ギリギリで止めろ！",45280],["高く積み上げろ！",44838],["経営空港バトル",45205],["I'm GRAVILER",44894],["くねくねバトル",43662],["ちんちろ黙示録",43922],["どうぶつトリオ",43863],["ぶつからずに植えろ！",44064],["タワーディフェンス",44375],["日本統一バトル",44210],["テリトリーウォーズ",43041],["セルイーター",43032],["捕まらずに、持ち帰れ！",44712],["指示どおりにまねろ！",44851],["色を揃えて消せ！",44705],["ルーム呼び鈴",42972],["15ぱずる",43449],["スコアがちゃ",43947],["スパイ•アクション",43626],["ミニサッカー",43229],["ぴょんぴょんポット",43453],["無限プチプチ",42705],["集団鬼ごっこ",42553],["ゴミ箱シュート",42543],["連打マン",41750],["ビリビリクラッシュ",41562]
+];
+function deep(cmd,obj){var inner=cmd+'?0='+encodeURIComponent(JSON.stringify(obj));return 'slme://internal?type=5&ani=1&url='+encodeURIComponent(inner);}
+var list=document.getElementById('list');
+games.forEach(function(g){
+  var b=document.createElement('button');
+  b.textContent='▶ '+g[0];
+  b.onclick=function(){
+    var url='https://www.gravity.place/share/ugcGame?id='+g[1];
+    location.href=deep('webview',{url:url,webviewType:'fullScreen',scene:'share',web_url:url,s:'web',b:'webview'});
+  };
+  list.appendChild(b);
+});
+</script></body></html>
